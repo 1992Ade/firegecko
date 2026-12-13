@@ -13,6 +13,10 @@ on:
         description: Cache key of the checkpoint to resume from
         default: ''
         type: string
+      dist_key:
+        description: Cache key of the finished Gecko dist
+        required: true
+        type: string
       final:
         description: Last stage, which cannot save a checkpoint
         default: false
@@ -152,4 +156,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/gecko-dist.tar
-          key: gecko-dist-${{ github.run_id }}-${{ inputs.variant }}
+          key: ${{ inputs.dist_key }}
