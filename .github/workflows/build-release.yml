@@ -38,7 +38,7 @@ jobs:
     name: Build release packages
     needs: resolve-tag
     if: >-
-      ${{ !cancelled() && github.repository_owner == 'minh-ton' &&
+      ${{ !cancelled() && github.repository_owner == '1992Ade' &&
         (github.event_name == 'push' || needs.resolve-tag.result == 'success') }}
     uses: ./.github/workflows/build.yml
     with:
@@ -63,10 +63,9 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
-          token: ${{ secrets.RELEASE_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           draft: true
           fail_on_unmatched_files: true
           files: |
             dist/Reynard.ipa
             dist/Reynard-TrollStore.tipa
-            dist/Reynard-Jailbroken.ipa
