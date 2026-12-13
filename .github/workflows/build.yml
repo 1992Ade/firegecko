@@ -76,13 +76,11 @@ jobs:
       checkpoint: ${{ needs.gecko-standard-2.outputs.checkpoint }}
       final: true
 
-  app-standard:
-    name: Package Reynard.ipa and Reynard-TrollStore.tipa
+  app:
+    name: FireGecko app
     needs: [gecko-key, gecko-standard-1, gecko-standard-2, gecko-standard-3]
     if: ${{ !cancelled() && !failure() }}
-    uses: ./.github/workflows/build-app.yml
+    uses: ./.github/workflows/build-firegecko-app.yml
     with:
       checkout_ref: ${{ inputs.checkout_ref }}
-      nightly: ${{ inputs.nightly }}
-      variant: standard
       dist_key: ${{ needs.gecko-key.outputs.key }}

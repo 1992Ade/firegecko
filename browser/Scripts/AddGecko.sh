@@ -13,7 +13,7 @@ if [ "${CODE_SIGNING_ALLOWED:-YES}" = "NO" ] || [ -z "${SIGN_IDENTITY}" ]; then
 	SIGN_IDENTITY=-
 fi
 
-DEFAULT_THEME_SRC="${SRCROOT}/../engine/firefox/toolkit/mozapps/extensions/default-theme"
+DEFAULT_THEME_SRC="${GECKO_SRC:-${SRCROOT}/../engine/firefox}/toolkit/mozapps/extensions/default-theme"
 
 mkdir -p "${FRAMEWORKS_DIR}"
 mkdir -p "${GECKOVIEW_FW_FRAMEWORKS}"

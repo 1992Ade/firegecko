@@ -2477,6 +2477,13 @@
 		FEEDFACE000000000000FC01 /* VPNKit in Frameworks */ = {isa = PBXBuildFile; productRef = FEEDFACE000000000000FC02 /* VPNKit */; };
 		FF0002AA2F000002000BBBBB /* ClearablesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0002AA2F000001000BBBBB /* ClearablesTests.swift */; };
 		FF0005AD2F000004000BBBBB /* MockQuickAnswersStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0005AC2F000003000BBBBB /* MockQuickAnswersStore.swift */; };
+		1D4119A188CDF2FB4E8370CF /* GeckoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E9CC357B51FA0763F5F14C /* GeckoEngine.swift */; };
+		CA8AD577DE491735F0B2CC83 /* GeckoEngineSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C414CA7A89CD37041BF0BA4 /* GeckoEngineSession.swift */; };
+		A977DBD2A67B4910BAE8C373 /* GeckoEngineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4071F16C57AF6D8E8507888E /* GeckoEngineView.swift */; };
+		514A612211C05EC76FA4D0F6 /* GeckoJIT.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F40595E2B9F693526A4F924 /* GeckoJIT.swift */; };
+		F30B23E2261D6DC92F313670 /* GeckoStartup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCEC72BC059383DB11EF5D5B /* GeckoStartup.swift */; };
+		72A1821A4DC45BED9C8CF0BF /* GeckoView.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 17F66F161598CAD656AB1F7B /* GeckoView.framework */; };
+		999AE1C435374569A83DAA61 /* GeckoView.framework in Copy Frameworks */ = {isa = PBXBuildFile; fileRef = 17F66F161598CAD656AB1F7B /* GeckoView.framework */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2788,6 +2795,7 @@
 				43017ECB278E0C6700CED011 /* RustMozillaAppServices.framework in Copy Frameworks */,
 				C82043C32523DD6A00740B71 /* Sync.framework in Copy Frameworks */,
 				C87703D225223EA5006E38EB /* Localizations.framework in Copy Frameworks */,
+				999AE1C435374569A83DAA61 /* GeckoView.framework in Copy Frameworks */,
 			);
 			name = "Copy Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -12711,6 +12719,12 @@
 		FFA94EF3A2E3DC24A014D4B2 /* ga */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ga; path = ga.lproj/ErrorPages.strings; sourceTree = "<group>"; };
 		FFC049AA898EF4096E22F595 /* es-CL */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es-CL"; path = "es-CL.lproj/ClearHistoryConfirm.strings"; sourceTree = "<group>"; };
 		FFEB4308B5A82E56F1EEEC56 /* oc */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = oc; path = oc.lproj/AuthenticationManager.strings; sourceTree = "<group>"; };
+		A5E9CC357B51FA0763F5F14C /* GeckoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoEngine.swift; path = ../GeckoEngine/GeckoEngine.swift; sourceTree = SOURCE_ROOT; };
+		5C414CA7A89CD37041BF0BA4 /* GeckoEngineSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoEngineSession.swift; path = ../GeckoEngine/GeckoEngineSession.swift; sourceTree = SOURCE_ROOT; };
+		4071F16C57AF6D8E8507888E /* GeckoEngineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoEngineView.swift; path = ../GeckoEngine/GeckoEngineView.swift; sourceTree = SOURCE_ROOT; };
+		9F40595E2B9F693526A4F924 /* GeckoJIT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoJIT.swift; path = ../GeckoEngine/GeckoJIT.swift; sourceTree = SOURCE_ROOT; };
+		FCEC72BC059383DB11EF5D5B /* GeckoStartup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoStartup.swift; path = ../GeckoEngine/GeckoStartup.swift; sourceTree = SOURCE_ROOT; };
+		17F66F161598CAD656AB1F7B /* GeckoView.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GeckoView.framework; path = "../../build/gecko-frameworks/GeckoView.framework"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -12839,6 +12853,7 @@
 				0B6D1C882E15456F00919F1E /* SummarizeKit in Frameworks */,
 				7B8A47F61D01D3B400C07734 /* PassKit.framework in Frameworks */,
 				EDD09DC12FCF6AB20038C8FA /* ModifiedCopy in Frameworks */,
+				72A1821A4DC45BED9C8CF0BF /* GeckoView.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -17940,6 +17955,7 @@
 				28CE83EF1A1D246900576538 /* Third-Party Source */,
 				047F9B2A24E1FE1C00CD7DF7 /* WidgetKit */,
 				C27AB5D12F9B81710085439A /* Recovered References */,
+				C133359F658A3A3AAD775612 /* GeckoEngine */,
 			);
 			sourceTree = "<group>";
 		};
@@ -18329,6 +18345,19 @@
 				2D44C1561FC142F59A89E890 /* OneLineTableViewCellTests.swift */,
 			);
 			path = Widgets;
+			sourceTree = "<group>";
+		};
+		C133359F658A3A3AAD775612 /* GeckoEngine */ = {
+			isa = PBXGroup;
+			children = (
+				A5E9CC357B51FA0763F5F14C /* GeckoEngine.swift */,
+				5C414CA7A89CD37041BF0BA4 /* GeckoEngineSession.swift */,
+				4071F16C57AF6D8E8507888E /* GeckoEngineView.swift */,
+				9F40595E2B9F693526A4F924 /* GeckoJIT.swift */,
+				FCEC72BC059383DB11EF5D5B /* GeckoStartup.swift */,
+				17F66F161598CAD656AB1F7B /* GeckoView.framework */,
+			);
+			name = GeckoEngine;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -18774,6 +18803,8 @@
 				E6B09CD31C74EEDB00C63FA1 /* Copy Frameworks */,
 				4368F81027955AE80013419B /* ShellScript */,
 				C31224262EB9944500683849 /* Strip Symbols */,
+				C34CC7A3F4D23EA90C4B65E7 /* Embed Gecko Helper */,
+				92D755D2C221FA8A3B83FED4 /* Copy Gecko Stuff */,
 			);
 			buildRules = (
 			);
@@ -19783,6 +19814,36 @@
 			shellPath = /bin/sh;
 			shellScript = "# exit 0\nreadermode=\"${SRCROOT}/Client/Assets/reader-mode\"\n[[ -e $readermode ]] || exit 1\n\noutpath=\"${TARGET_BUILD_DIR}/Client.app\"\nrsync -zvrt --update \"$readermode\" \"$outpath\"\n";
 			showEnvVarsInLog = 0;
+		};
+		C34CC7A3F4D23EA90C4B65E7 /* Embed Gecko Helper */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Gecko Helper";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSRC=\"${PROJECT_DIR}/../../build/gecko-frameworks/Helper.appex\"\nDST=\"${TARGET_BUILD_DIR}/${PLUGINS_FOLDER_PATH}\"\nmkdir -p \"$DST\"\nrm -rf \"$DST/Helper.appex\"\ncp -R \"$SRC\" \"$DST/\"\n";
+		};
+		92D755D2C221FA8A3B83FED4 /* Copy Gecko Stuff */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Gecko Stuff";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "sh \"${PROJECT_DIR}/../../browser/Scripts/AddGecko.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -21344,6 +21405,11 @@
 				BCFF93F22AAF9688005B5B71 /* FirefoxSuggestSettings.swift in Sources */,
 				BCFF93F42AAF9879005B5B71 /* FirefoxSuggestSettingsViewController.swift in Sources */,
 				C32D262AC6733C3D39E149CA /* LaunchPairingFromURLSetting.swift in Sources */,
+				1D4119A188CDF2FB4E8370CF /* GeckoEngine.swift in Sources */,
+				CA8AD577DE491735F0B2CC83 /* GeckoEngineSession.swift in Sources */,
+				A977DBD2A67B4910BAE8C373 /* GeckoEngineView.swift in Sources */,
+				514A612211C05EC76FA4D0F6 /* GeckoJIT.swift in Sources */,
+				F30B23E2261D6DC92F313670 /* GeckoStartup.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -31143,6 +31209,11 @@
 		5A9F8FCF2D91C3A60019C311 /* FirefoxStaging */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				GECKO_SRC = "$(PROJECT_DIR)/../../engine/firefox";
+				GECKO_DIST = "$(GECKO_SRC)/obj-aarch64-apple-ios/dist";
+				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
+				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", );
+				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Beta;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -31162,6 +31233,13 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-ld_classic",
+					"$(GECKO_DIST)/bin/XUL",
+					"-lmozglue",
+					"-lnss3",
+					"-lfreebl3",
+					"-lsoftokn3",
+					"-llgpllibs",
+					"-lmozavcodec",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(MOZ_BUNDLE_ID)";
 				PRODUCT_MODULE_NAME = Client;
@@ -32418,6 +32496,11 @@
 		E448FC9E1AEE7A6000869B6C /* Firefox */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				GECKO_SRC = "$(PROJECT_DIR)/../../engine/firefox";
+				GECKO_DIST = "$(GECKO_SRC)/obj-aarch64-apple-ios/dist";
+				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
+				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", );
+				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -32437,6 +32520,13 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-ld_classic",
+					"$(GECKO_DIST)/bin/XUL",
+					"-lmozglue",
+					"-lnss3",
+					"-lfreebl3",
+					"-lsoftokn3",
+					"-llgpllibs",
+					"-lmozavcodec",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(MOZ_BUNDLE_ID)";
 				PRODUCT_MODULE_NAME = Client;
@@ -32733,6 +32823,11 @@
 		E6DCC2061DCBB6F100CEC4B7 /* Fennec_Enterprise */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				GECKO_SRC = "$(PROJECT_DIR)/../../engine/firefox";
+				GECKO_DIST = "$(GECKO_SRC)/obj-aarch64-apple-ios/dist";
+				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
+				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", );
+				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Developer;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -32758,6 +32853,13 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-ld_classic",
+					"$(GECKO_DIST)/bin/XUL",
+					"-lmozglue",
+					"-lnss3",
+					"-lfreebl3",
+					"-lsoftokn3",
+					"-llgpllibs",
+					"-lmozavcodec",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.mozilla.ios.FennecEnterprise;
 				PRODUCT_MODULE_NAME = Client;
@@ -33051,6 +33153,11 @@
 		E6FCC42A1C40562400DF6113 /* FirefoxBeta */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				GECKO_SRC = "$(PROJECT_DIR)/../../engine/firefox";
+				GECKO_DIST = "$(GECKO_SRC)/obj-aarch64-apple-ios/dist";
+				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
+				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", );
+				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Beta;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -33070,6 +33177,13 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-ld_classic",
+					"$(GECKO_DIST)/bin/XUL",
+					"-lmozglue",
+					"-lnss3",
+					"-lfreebl3",
+					"-lsoftokn3",
+					"-llgpllibs",
+					"-lmozavcodec",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(MOZ_BUNDLE_ID)";
 				PRODUCT_MODULE_NAME = Client;
@@ -33585,6 +33699,12 @@
 		F84B21DE1A090F8100AAB793 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				GECKO_SRC = "$(PROJECT_DIR)/../../engine/firefox";
+				GECKO_DIST = "$(GECKO_SRC)/obj-aarch64-apple-ios/dist";
+				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
+				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", );
+				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
+				OTHER_LDFLAGS = ("$(inherited)", "$(GECKO_DIST)/bin/XUL", "-lmozglue", "-lnss3", "-lfreebl3", "-lsoftokn3", "-llgpllibs", "-lmozavcodec", );
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Developer;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;

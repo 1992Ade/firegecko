@@ -1,0 +1,99 @@
+name: Build FireGecko app
+
+on:
+  workflow_call:
+    inputs:
+      checkout_ref:
+        required: true
+        type: string
+      dist_key:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Build and package FireGecko
+    runs-on: xcode-27
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.checkout_ref }}
+          persist-credentials: false
+
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '27.2'
+
+      - name: Restore Gecko dist
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/gecko-dist.tar
+          key: ${{ inputs.dist_key }}
+          fail-on-cache-miss: true
+
+      - name: Extract Gecko dist
+        run: tar -xpf "$RUNNER_TEMP/gecko-dist.tar"
+
+      - name: Install tools
+        run: brew install ldid
+
+      - name: Build GeckoView.framework and the Gecko helper
+        run: ./tools/firegecko/build-gecko-frameworks.sh
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Firefox iOS bootstrap (user scripts, Nimbus FML)
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/mozilla/application-services/main/components/nimbus/ios/scripts/bootstrap.sh \
+            | bash -s -- --directory ./firefox-ios/bin ./firefox-ios/nimbus.fml.yaml
+
+      - name: Archive Firefox with Gecko
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project app/firefox-ios/Client.xcodeproj \
+            -scheme Firefox \
+            -configuration Firefox \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/dist/FireGecko.xcarchive" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=NO \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*Gecko|\*\* (ARCHIVE|BUILD) " || true
+          test -d "$PWD/dist/FireGecko.xcarchive/Products/Applications"
+
+      - name: Upload build log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Package FireGecko-TrollStore.tipa
+        run: ./tools/firegecko/package-tipa.sh "$PWD/dist/FireGecko.xcarchive"
+
+      - name: Upload FireGecko-TrollStore.tipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: FireGecko-TrollStore.tipa
+          path: dist/FireGecko-TrollStore.tipa
+          if-no-files-found: error

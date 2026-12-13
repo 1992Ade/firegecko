@@ -2,12 +2,14 @@ name: Build Nightly
 
 on:
   workflow_dispatch:
+  push:
+    branches: [firefox-port]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   build:

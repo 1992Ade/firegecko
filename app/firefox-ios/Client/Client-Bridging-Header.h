@@ -12,4 +12,9 @@
 #import "Shared-Bridging-Header.h"
 #import "Storage-Bridging-Header.h"
 
+// Gecko (FireGecko)
+#import "../../GeckoEngine/Support/GeckoUtils.h"
+#import <GeckoView/GeckoViewSwiftSupport.h>
+#import <GeckoView/IOSBootstrap.h>
+
 #endif
