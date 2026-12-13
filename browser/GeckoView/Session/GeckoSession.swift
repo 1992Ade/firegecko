@@ -213,13 +213,13 @@ public class GeckoSession {
             "buildIDOverride": sessionSettings.websiteMode.buildIDOverride,
             "viewportMode": sessionSettings.websiteMode.viewportMode,
             "pageZoom": sessionSettings.pageZoom.scale,
-            "displayMode": 0,
+            "displayMode": sessionSettings.displayMode.rawValue,
             "suspendMediaWhenInactive": false,
             "allowJavascript": true,
             "fullAccessibilityTree": false,
             "isExtensionPopup": isAddonPopup,
-            "sessionContextId": nil,
-            "unsafeSessionContextId": nil,
+            "sessionContextId": GeckoSessionSettings.safeSessionContextId(sessionSettings.contextId),
+            "unsafeSessionContextId": sessionSettings.contextId,
         ]
         
         let modules: [String: Bool] = Dictionary(

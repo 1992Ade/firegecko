@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-IOS_DEPLOYMENT_TARGET="13.0"
+IOS_DEPLOYMENT_TARGET="15.0"
 THIRD_PARTY_DIR="$REPO_ROOT/browser/Reynard/ThirdParty"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT

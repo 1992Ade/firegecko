@@ -35,6 +35,17 @@ public enum GeckoStorageController {
         )
     }
     
+    /// Deletes everything stored for one session context: cookies, storage,
+    /// cache, permissions (see GeckoSessionSettings.contextId). Like Android's
+    /// StorageController.clearDataForSessionContext.
+    public static func clearData(sessionContextId contextId: String) {
+        GeckoEventDispatcherWrapper.runtimeInstance.dispatch(
+            type: "GeckoView:ClearSessionContextData",
+            message: ["contextId": GeckoSessionSettings.safeSessionContextId(contextId)],
+            callback: nil
+        )
+    }
+    
     public static func clearHistory(since startDate: Date?) async throws {
         if let startDate {
             _ = try await GeckoEventDispatcherWrapper.runtimeInstance.query(

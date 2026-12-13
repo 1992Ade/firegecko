@@ -73,6 +73,15 @@ public struct LanguageSetting: Equatable {
     }
 }
 
+/// How the page is presented. Mirrors GeckoView Android's DISPLAY_MODE_*:
+/// it drives the CSS `display-mode` media feature.
+public enum GeckoDisplayMode: Int, Equatable {
+    case browser = 0
+    case minimalUI = 1
+    case standalone = 2
+    case fullscreen = 3
+}
+
 public struct GeckoSessionSettings: Equatable {
     public static let `default` = GeckoSessionSettings(
         websiteMode: .mobile,
@@ -83,14 +92,31 @@ public struct GeckoSessionSettings: Equatable {
     public let websiteMode: WebsiteModeSetting
     public let pageZoom: PageZoomSetting
     public let language: LanguageSetting
+    /// Storage context of the session. Sessions with the same id share cookies,
+    /// storage, cache and permissions; nil is the default (regular tabs) context.
+    /// Mirrors GeckoSessionSettings.Builder.contextId on Android.
+    public let contextId: String?
+    public let displayMode: GeckoDisplayMode
     
     public init(
         websiteMode: WebsiteModeSetting,
         pageZoom: PageZoomSetting,
-        language: LanguageSetting
+        language: LanguageSetting,
+        contextId: String? = nil,
+        displayMode: GeckoDisplayMode = .browser
     ) {
         self.websiteMode = websiteMode
         self.pageZoom = pageZoom
         self.language = language
+        self.contextId = contextId
+        self.displayMode = displayMode
+    }
+    
+    /// Gecko's on-disk form of a context id, as StorageController.createSafeSessionContextId()
+    /// builds it on Android: "gvctx" followed by the hex of the UTF-8 bytes.
+    public static func safeSessionContextId(_ contextId: String?) -> String? {
+        guard let contextId else { return nil }
+        if contextId.isEmpty { return "gvctxempty" }
+        return "gvctx" + contextId.utf8.map { String(format: "%02x", $0) }.joined()
     }
 }
