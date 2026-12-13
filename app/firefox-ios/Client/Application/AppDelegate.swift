@@ -9,6 +9,7 @@ import Common
 import Glean
 import TabDataStore
 import TipKit
+import GeckoView
 
 import class Account.Autopush
 import class Account.RustFirefoxAccounts
@@ -281,10 +282,12 @@ class AppDelegate: UIResponder,
         logger.log("applicationWillTerminate", level: .info, category: .lifecycle)
         profile.shutdown()
         documentLogger.logPendingDownloads()
+        GeckoRuntime.applicationWillTerminate()
     }
 
     func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
         logger.log("Received memory warning", level: .info, category: .lifecycle)
+        GeckoRuntime.applicationDidReceiveMemoryWarning()
         Task {
             for uuid in windowManager.allWindowUUIDs(includingReserved: false) {
                 await windowManager.tabManager(for: uuid)?.offloadBackgroundWebViews()

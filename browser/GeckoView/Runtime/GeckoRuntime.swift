@@ -128,9 +128,29 @@ public class GeckoRuntime {
     
     public static func main(
         argc: Int32,
-        argv: UnsafeMutablePointer<UnsafeMutablePointer<Int8>?>
+        argv: UnsafeMutablePointer<UnsafeMutablePointer<Int8>?>,
+        appDelegateClass: AnyClass? = nil
     ) {
+        if let appDelegateClass {
+            setenv("MOZ_APP_DELEGATE_CLASS", NSStringFromClass(appDelegateClass), 1)
+        }
         MainProcessInit(argc, argv, runtime)
+    }
+    
+    /// To be called by an app delegate passed to `main(argc:argv:appDelegateClass:)`.
+    public static func applicationWillTerminate() {
+        callAppShell("GeckoAppShellApplicationWillTerminate")
+    }
+    
+    /// To be called by an app delegate passed to `main(argc:argv:appDelegateClass:)`.
+    public static func applicationDidReceiveMemoryWarning() {
+        callAppShell("GeckoAppShellDidReceiveMemoryWarning")
+    }
+    
+    private static func callAppShell(_ name: String) {
+        typealias AppShellHook = @convention(c) () -> Void
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return }
+        unsafeBitCast(symbol, to: AppShellHook.self)()
     }
     
     public static func childMain(
