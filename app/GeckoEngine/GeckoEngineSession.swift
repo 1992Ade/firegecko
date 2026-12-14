@@ -269,8 +269,9 @@ private final class GeckoSessionEventHandler: NavigationDelegate, ProgressDelega
         self.owner = owner
     }
 
-    private func onMain(_ body: @escaping @MainActor (GeckoEngineSession) -> Void) {
-        Task { @MainActor [weak owner] in
+    /// GeckoView delivers delegate calls on the main thread.
+    private func onMain(_ body: @MainActor (GeckoEngineSession) -> Void) {
+        MainActor.assumeIsolated {
             guard let owner else { return }
             body(owner)
         }
