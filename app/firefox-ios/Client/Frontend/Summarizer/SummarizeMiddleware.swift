@@ -10,7 +10,7 @@ import WebKit
 /// Creates summarizer configuration from a web view.
 protocol SummarizerConfigFactory: Sendable {
     /// Returns config if summarization is possible, nil otherwise (e.g., unsupported language, feature disabled).
-    func makeConfiguration(from webView: WKWebView) async -> SummarizerConfig?
+    func makeConfiguration(from webView: GeckoWebView) async -> SummarizerConfig?
 }
 
 @MainActor
@@ -184,42 +184,9 @@ final class SummarizerMiddleware: SummarizerConfigFactory {
     }
 
     // MARK: - SummarizerConfigFactory
-    func makeConfiguration(from webView: WKWebView) async -> SummarizerConfig? {
-        guard summarizerNimbusUtils.isSummarizeFeatureToggledOn else { return nil }
-
-        let preSummarizationCheckResults = await summarizationChecker.check(on: webView, maxWords: maxWords)
-        guard preSummarizationCheckResults.canSummarize else { return nil }
-        guard let summarizerLanguages = await getSummarizerLanguages(for: webView) else { return nil }
-
-        let contentType = preSummarizationCheckResults.contentType ?? .generic
-        let summarizerModel: SummarizerModel =
-            summarizerNimbusUtils.isAppleSummarizerEnabled() ? .appleSummarizer : .liteLLMSummarizer
-
-        return await summarizerConfigProvider.getConfig(
-            summarizerModel: summarizerModel,
-            contentType: contentType,
-            languages: summarizerLanguages
-        )
-    }
-
-    private func getSummarizerLanguages(for webView: WKWebView) async -> SummarizerLanguageResolution? {
-        if summarizerNimbusUtils.isLanguageExpansionEnabled {
-            let langExpansionConfiguration = summarizerNimbusUtils.languageExpansionConfiguration()
-            return await summarizerLanguageProvider.getLanguage(
-                userPreference: langExpansionConfiguration.selectedPreference(prefs: profile.prefs),
-                supportedLocales: langExpansionConfiguration.supportedLocales,
-                languageSampleSource: WebViewLanguageSampleSource(webView: webView)
-            )
-        }
-        // This branch is a fallback in case Language expansion is not enabled. In this case
-        // we default to the old experiment where the summarizer is available only for english websites.
-        if summarizerNimbusUtils.isSummarizeFeatureEnabled {
-            return await summarizerLanguageProvider.getLanguage(
-                userPreference: .websiteLanguage,
-                supportedLocales: [Locale(identifier: "en")],
-                languageSampleSource: WebViewLanguageSampleSource(webView: webView)
-            )
-        }
+    func makeConfiguration(from webView: GeckoWebView) async -> SummarizerConfig? {
+        // The summarizer reads the page through WebKit scripts; not available on Gecko yet.
         return nil
     }
+
 }

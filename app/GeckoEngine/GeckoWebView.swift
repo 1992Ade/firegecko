@@ -24,6 +24,7 @@ final class GeckoBackForwardItem: NSObject, EngineSessionBackForwardListItem {
     }
 }
 
+@MainActor
 final class GeckoBackForwardList: NSObject {
     let backList: [GeckoBackForwardItem]
     let forwardList: [GeckoBackForwardItem]
@@ -99,7 +100,9 @@ class GeckoWebView: UIView {
     var allowsLinkPreview = true
     var isInspectable = false
     var isFindInteractionEnabled = false
+    @available(iOS 16.0, *)
     var findInteraction: UIFindInteraction? { nil }
+    var serverTrust: SecTrust? { nil }
     var underPageBackgroundColor: UIColor? = nil
     var obscuredContentInsets: UIEdgeInsets = .zero
 
@@ -252,6 +255,39 @@ class GeckoWebView: UIView {
                                                   arguments: [String: Any] = [:],
                                                   completionHandler: (@MainActor (Result<Any, Error>) -> Void)? = nil) {
         completionHandler?(.failure(GeckoWebViewError.scriptsUnsupported))
+    }
+
+    func evaluateJavaScript(_ javaScript: String, in frame: WKFrameInfo?, in contentWorld: WKContentWorld,
+                            completionHandler: (@MainActor (Result<Any, Error>) -> Void)? = nil) {
+        completionHandler?(.failure(GeckoWebViewError.scriptsUnsupported))
+    }
+
+    func evaluateJavaScript(_ javaScript: String, in frame: WKFrameInfo? = nil,
+                            contentWorld: WKContentWorld) async throws -> Any? {
+        throw GeckoWebViewError.scriptsUnsupported
+    }
+
+    func callAsyncJavaScript(_ functionBody: String, arguments: [String: Any] = [:], in frame: WKFrameInfo? = nil,
+                             contentWorld: WKContentWorld) async throws -> Any? {
+        throw GeckoWebViewError.scriptsUnsupported
+    }
+
+    // MARK: - PDF
+
+    func pdf(configuration: WKPDFConfiguration = WKPDFConfiguration()) async throws -> Data {
+        let fileURL = try await geckoSession.printToPDF()
+        return try Data(contentsOf: fileURL)
+    }
+
+    func createPDF(configuration: WKPDFConfiguration = WKPDFConfiguration(),
+                   completionHandler: @escaping @MainActor (Result<Data, Error>) -> Void) {
+        Task { @MainActor in
+            do {
+                completionHandler(.success(try await pdf(configuration: configuration)))
+            } catch {
+                completionHandler(.failure(error))
+            }
+        }
     }
 
     func replaceLocation(with url: URL) {

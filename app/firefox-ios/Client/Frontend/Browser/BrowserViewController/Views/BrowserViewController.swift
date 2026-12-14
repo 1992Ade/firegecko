@@ -267,7 +267,7 @@ class BrowserViewController: UIViewController,
         view.isHidden = true
     }
     private var verticalBarBackgroundObservation: NSKeyValueObservation?
-    private weak var observedVerticalBarWebView: WKWebView?
+    private weak var observedVerticalBarWebView: GeckoWebView?
 
     private var shouldUseVerticalBarBackground: Bool {
         #if compiler(>=6.4)
@@ -429,7 +429,7 @@ class BrowserViewController: UIViewController,
 
     // This is set when the user taps "Download Link" from the context menu. We then force a
     // download of the next request through the `WKNavigationDelegate` that matches this web view.
-    weak var pendingDownloadWebView: WKWebView?
+    weak var pendingDownloadWebView: GeckoWebView?
 
     let downloadQueue: DownloadQueue
     let userInitiatedQueue: DispatchQueueInterface
@@ -2312,7 +2312,7 @@ class BrowserViewController: UIViewController,
         ConversionEventTracker().recordURILoadConversionEvent()
 
         if let nav = tab.loadRequest(URLRequest(url: url)) {
-            self.recordNavigationInTab(tab, navigation: nav, visitType: visitType)
+            _ = (nav, visitType) // Gecko: no WKNavigation to track the visit type with
         }
     }
 
@@ -3749,7 +3749,7 @@ class BrowserViewController: UIViewController,
 
     private func handleFoundAddressFieldValue(type: FormAutofillPayloadType?,
                                               tabWebView: TabWebView,
-                                              webView: WKWebView?,
+                                              webView: GeckoWebView?,
                                               frame: WKFrameInfo?,
                                               localeProvider: LocaleProvider = SystemLocaleProvider()) {
         guard addressAutofillSettingsUserDefaultsIsEnabled(),
@@ -3779,7 +3779,7 @@ class BrowserViewController: UIViewController,
     private func handleFoundCreditCardFieldValue(fieldValues: AutofillFieldValuePayload,
                                                  type: FormAutofillPayloadType?,
                                                  tabWebView: TabWebView,
-                                                 webView: WKWebView?,
+                                                 webView: GeckoWebView?,
                                                  frame: WKFrameInfo?) {
         guard let creditCardPayload = fieldValues.fieldData as? UnencryptedCreditCardFields,
               let type = type,
@@ -3835,7 +3835,7 @@ class BrowserViewController: UIViewController,
     }
 
     /// Handles the action when the saved cards button is tapped on the tab web view.
-    private func handleSavedCardsButtonTap(tabWebView: TabWebView, webView: WKWebView?, frame: WKFrameInfo?) {
+    private func handleSavedCardsButtonTap(tabWebView: TabWebView, webView: GeckoWebView?, frame: WKFrameInfo?) {
         tabWebView.accessoryView.savedCardsClosure = { [weak self, weak webView] in
             DispatchQueue.main.async {
                 webView?.resignFirstResponder()

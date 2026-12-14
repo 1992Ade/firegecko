@@ -260,7 +260,7 @@ final class BrowserCoordinator: BaseCoordinator,
         openInNewTab(url: url, isPrivate: isPrivate, selectNewTab: selectNewTab)
     }
 
-    func show(webView: WKWebView) {
+    func show(webView: GeckoWebView) {
         // Keep the webviewController in memory, update to newest webview when needed
         if let webviewController = webviewController {
             webviewController.update(webView: webView)
@@ -1266,10 +1266,12 @@ final class BrowserCoordinator: BaseCoordinator,
         }
 
         guard !childCoordinators.contains(where: { $0 is SummarizeCoordinator }) else { return }
+        // The summarizer needs a WKWebView; it is off under Gecko (makeConfiguration returns nil).
+        _ = webView
         let coordinator = SummarizeCoordinator(
             browserSnapshot: browserScreenshot,
             browserSnapshotTopOffset: contentContainer.frame.origin.y,
-            webView: webView,
+            webView: WKWebView(),
             parentCoordinatorDelegate: self,
             trigger: trigger,
             prefs: profile.prefs,

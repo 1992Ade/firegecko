@@ -108,7 +108,7 @@ class UserScriptManager {
         return try? NSString(contentsOfFile: path, encoding: String.Encoding.utf8.rawValue) as String
     }
 
-    public func injectUserScriptsIntoWebView(_ webView: WKWebView?,
+    func injectUserScriptsIntoWebView(_ webView: GeckoWebView?,
                                              nightMode: Bool,
                                              noImageMode: Bool,
                                              backgroundAudio: Bool) {

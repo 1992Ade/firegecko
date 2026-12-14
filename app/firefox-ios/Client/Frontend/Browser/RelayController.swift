@@ -408,7 +408,7 @@ protocol RelayJavascriptEvaluator {
 
 final class DefaultRelayJavascriptEvaluator: RelayJavascriptEvaluator {
     @MainActor func evaluateJavaScript(_ javaScript: String,
-                                       for webView: WKWebView,
+                                       for webView: GeckoWebView,
                                        in frame: WKFrameInfo?,
                                        contentWorld: WKContentWorld) async throws -> Any? {
         return try await webView.evaluateJavaScript(javaScript, in: frame, contentWorld: contentWorld)

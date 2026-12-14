@@ -11,10 +11,10 @@ import Common
 class WebviewViewController: UIViewController,
                              ContentContainable,
                              ScreenshotableView {
-    private var webView: WKWebView?
+    private var webView: GeckoWebView?
     var contentType: ContentType = .webview
 
-    init(webView: WKWebView) {
+    init(webView: GeckoWebView) {
         self.webView = webView
         super.init(nibName: nil, bundle: nil)
     }
@@ -34,7 +34,7 @@ class WebviewViewController: UIViewController,
         webView.pinToSuperview()
     }
 
-    func update(webView: WKWebView?) {
+    func update(webView: GeckoWebView?) {
         self.webView = webView
         setupWebView()
     }

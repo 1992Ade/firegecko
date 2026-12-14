@@ -16,7 +16,7 @@ protocol ContentBlockerTab: AnyObject {
     @MainActor
     func currentURL() -> URL?
     @MainActor
-    func currentWebView() -> WKWebView?
+    func currentWebView() -> GeckoWebView?
     @MainActor
     func imageContentBlockingEnabled() -> Bool
 }

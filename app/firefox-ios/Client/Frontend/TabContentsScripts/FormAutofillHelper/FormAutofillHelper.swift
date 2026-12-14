@@ -287,7 +287,7 @@ class FormAutofillHelper: TabContentScript {
     // MARK: - Focus Management
 
     @MainActor
-    static func focusNextInputField(tabWebView: WKWebView, logger: Logger) {
+    static func focusNextInputField(tabWebView: GeckoWebView, logger: Logger) {
         let fxWindowValExtras = "window.__firefox__.FormAutofillExtras"
         let fillCreditCardInfoCallback = "\(fxWindowValExtras).focusNextInputField()"
 
@@ -299,7 +299,7 @@ class FormAutofillHelper: TabContentScript {
     }
 
     @MainActor
-    static func focusPreviousInputField(tabWebView: WKWebView, logger: Logger) {
+    static func focusPreviousInputField(tabWebView: GeckoWebView, logger: Logger) {
         let fxWindowValExtras = "window.__firefox__.FormAutofillExtras"
         let fillCreditCardInfoCallback = "\(fxWindowValExtras).focusPreviousInputField()"
 
@@ -315,7 +315,7 @@ class FormAutofillHelper: TabContentScript {
     // it typically has a visual indication such as a highlighted border or change in appearance.
     // The reason we do it is because after pressing done the focus still remains in WKWebView
     @MainActor
-    static func blurActiveElement(tabWebView: WKWebView, logger: Logger) {
+    static func blurActiveElement(tabWebView: GeckoWebView, logger: Logger) {
         let fillCreditCardInfoCallback = "document.activeElement.blur()"
         tabWebView.evaluateJavascriptInDefaultContentWorld(fillCreditCardInfoCallback) { _, error in
             if let error = error {

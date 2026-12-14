@@ -80,7 +80,8 @@ extension BrowserViewController: WKUIDelegate {
         // Select the new tab immediately
         tabManager.selectTab(newTab)
 
-        return newTab.webView
+        // Popups come through GeckoWebViewNavigationDelegate under Gecko.
+        return nil
     }
 
     func webView(
@@ -472,7 +473,7 @@ extension BrowserViewController: WKUIDelegate {
                                             httpStatusCode: search.httpStatusCode)
     }
 
-    func assignWebView(_ webView: WKWebView?) {
+    func assignWebView(_ webView: GeckoWebView?) {
         pendingDownloadWebView = webView
     }
 
@@ -1113,7 +1114,7 @@ extension BrowserViewController: WKNavigationDelegate {
         showErrorPage(webView: webView, error: error)
     }
 
-    private func showErrorPage(webView: WKWebView, error: Error) {
+    private func showErrorPage(webView: GeckoWebView, error: Error) {
         guard let url = webView.url else { return }
         let nsError = error as NSError
         if featureFlagsProvider.isEnabled(.nativeErrorPage) {
@@ -1124,7 +1125,8 @@ extension BrowserViewController: WKNavigationDelegate {
             ))
             webView.load(PrivilegedRequest(url: url) as URLRequest)
         } else {
-            ErrorPageHelper(certStore: profile.certStore).loadPage(nsError, forUrl: url, inWebView: webView)
+            // Gecko shows its own error pages (about:neterror / about:certerror).
+            _ = ErrorPageHelper.self
         }
     }
 

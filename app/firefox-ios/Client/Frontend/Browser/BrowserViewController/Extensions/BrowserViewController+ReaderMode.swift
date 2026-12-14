@@ -137,7 +137,7 @@ extension BrowserViewController {
 
                 try? self.readerModeCache.put(currentURL, readabilityResult)
                 if let nav = webView.load(PrivilegedRequest(url: readerModeURL) as URLRequest) {
-                    self.ignoreNavigationInTab(tab, navigation: nav)
+                    _ = nav
                 }
             }
         }
@@ -165,7 +165,7 @@ extension BrowserViewController {
         } else if !forwardList.isEmpty && forwardList.first?.url == originalURL {
             webView.go(to: forwardList.first!)
         } else if let nav = webView.load(URLRequest(url: originalURL)) {
-            ignoreNavigationInTab(tab, navigation: nav)
+            _ = nav
         }
     }
 

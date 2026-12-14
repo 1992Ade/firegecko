@@ -131,7 +131,7 @@ class BackgroundAudioHelper: Notifiable {
         }
     }
 
-    private static func selectedTabWebViews() -> [WKWebView] {
+    private static func selectedTabWebViews() -> [GeckoWebView] {
         let windowManager: WindowManager = AppContainer.shared.resolve()
         return windowManager.allWindowTabManagers().compactMap { $0.selectedTab?.webView }
     }

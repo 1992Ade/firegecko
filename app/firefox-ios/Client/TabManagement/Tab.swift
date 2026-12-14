@@ -681,19 +681,11 @@ class Tab: NSObject,
     /// only safe on a webview which is about to be discarded.
     func loadBlankPage() async {
         guard let webView, let blankURL = URL(string: "about:blank") else { return }
-
-        let previousDelegate = webView.navigationDelegate
-        await withCheckedContinuation { continuation in
-            let delegate = BlankPageNavigationDelegate(continuation: continuation)
-            // `navigationDelegate` is weak, so the delegate needs an owner for the duration.
-            blankLoadDelegate = delegate
-            webView.navigationDelegate = delegate
-            // Cancels any provisional load in another web process, which `load` alone does not.
-            webView.stopLoading()
-            delegate.beginAwaiting(webView.load(URLRequest(url: blankURL)))
-        }
-        webView.navigationDelegate = previousDelegate
-        blankLoadDelegate = nil
+        let previousDelegate = webView.geckoNavigationDelegate
+        webView.geckoNavigationDelegate = nil
+        webView.stopLoading()
+        webView.load(URLRequest(url: blankURL))
+        webView.geckoNavigationDelegate = previousDelegate
     }
 
     func goBack() {
@@ -1087,7 +1079,7 @@ class Tab: NSObject,
         return url
     }
 
-    func currentWebView() -> WKWebView? {
+    func currentWebView() -> GeckoWebView? {
         return webView
     }
 
