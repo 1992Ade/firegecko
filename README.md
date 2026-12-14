@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/firegecko-icon.png" width="160" alt="FireGecko icon"></p>
+
 # FireGecko
 
 FireGecko is a **Gecko-based** web browser for iOS: the interface of [Firefox for iOS](https://github.com/mozilla-mobile/firefox-ios) running on the Gecko engine, with standalone web apps (PWAs) on the Home Screen. It is distributed for TrollStore.
