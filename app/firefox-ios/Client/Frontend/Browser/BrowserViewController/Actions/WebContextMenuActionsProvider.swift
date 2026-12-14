@@ -100,7 +100,7 @@ class WebContextMenuActionsProvider {
     }
 
     @MainActor
-    func addDownload(url: URL, currentTab: Tab, assignWebView: @escaping (WKWebView?) -> Void) {
+    func addDownload(url: URL, currentTab: Tab, assignWebView: @escaping (GeckoWebView?) -> Void) {
         let origin = telemetryOrigin
         actions.append(UIAction(
             title: .ContextMenuDownloadLink,

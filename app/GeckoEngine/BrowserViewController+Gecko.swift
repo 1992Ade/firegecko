@@ -29,7 +29,7 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
         default:
             let blockExternalApps = profile.prefs.boolForKey(PrefsKeys.BlockOpeningExternalApps) ?? false
             if !blockExternalApps, isUserGesture, UIApplication.shared.canOpenURL(url) {
-                UIApplication.shared.open(url)
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
             }
         }
         return false
