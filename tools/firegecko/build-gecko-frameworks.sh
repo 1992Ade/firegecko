@@ -25,5 +25,5 @@ xcodebuild build \
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 cp -R "$BUILD_DIR/Release-iphoneos/GeckoView.framework" "$OUT_DIR/"
-cp -R "$BUILD_DIR/Release-iphoneos/Reynard Helper.appex" "$OUT_DIR/Helper.appex"
+cp -R "$BUILD_DIR/Release-iphoneos/Reynard Helper.appex" "$OUT_DIR/Reynard Helper.appex"
 echo "Gecko frameworks in $OUT_DIR"

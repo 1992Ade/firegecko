@@ -1,6 +1,7 @@
 #!/bin/sh
 # Packages the Firefox-based FireGecko archive as a TrollStore .tipa:
-# ptrace JIT helper, private entitlements (ldid), Gecko helper extension.
+# FireGecko identifiers, ptrace JIT helper, private entitlements (ldid),
+# Gecko helper extension, stripped binaries.
 # Usage: package-tipa.sh <path/to/archive.xcarchive>
 set -eu
 
@@ -10,22 +11,45 @@ DIST_DIR="$ROOT_DIR/dist"
 WORK_DIR="$DIST_DIR/FireGecko"
 OUTPUT="$DIST_DIR/FireGecko-TrollStore.tipa"
 ENTITLEMENTS="$ROOT_DIR/tools/firegecko/entitlements"
+PLIST_BUDDY=/usr/libexec/PlistBuddy
+
+BUNDLE_ID="com.1992ade.firegecko"
+APP_NAME_OUT="FireGecko.app"
+# Gecko looks the helper up under this name (patches/ipc/glue/NSExtensionUtils.mm).
+HELPER="Reynard Helper.appex"
 
 APP_PATH="$(find "$ARCHIVE/Products/Applications" -maxdepth 1 -type d -name '*.app' | head -n 1)"
 [ -n "$APP_PATH" ] || { echo "no .app in $ARCHIVE"; exit 1; }
-APP_NAME="$(basename "$APP_PATH")"
-EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
 
 rm -rf "$WORK_DIR" "$OUTPUT"
 mkdir -p "$WORK_DIR/Payload"
-cp -R "$APP_PATH" "$WORK_DIR/Payload/"
-APP="$WORK_DIR/Payload/$APP_NAME"
+cp -R "$APP_PATH" "$WORK_DIR/Payload/$APP_NAME_OUT"
+APP="$WORK_DIR/Payload/$APP_NAME_OUT"
+EXECUTABLE="$($PLIST_BUDDY -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
 
 # Firefox's own extensions (share, widgets, notifications, credentials) need app
 # groups and provisioning; only the Gecko helper is kept for the TrollStore build.
 for plugin in "$APP/PlugIns/"*.appex; do
-	[ "$(basename "$plugin")" = "Helper.appex" ] || rm -rf "$plugin"
+	[ "$(basename "$plugin")" = "$HELPER" ] || rm -rf "$plugin"
 done
+[ -d "$APP/PlugIns/$HELPER" ] || { echo "missing $HELPER"; exit 1; }
+rm -rf "$APP/Watch" "$APP/AppClips"
+
+# Own identity, so FireGecko installs next to Firefox (TrollStore error 171).
+$PLIST_BUDDY -c "Set :CFBundleIdentifier $BUNDLE_ID" "$APP/Info.plist"
+$PLIST_BUDDY -c "Set :CFBundleDisplayName FireGecko" "$APP/Info.plist" 2>/dev/null \
+	|| $PLIST_BUDDY -c "Add :CFBundleDisplayName string FireGecko" "$APP/Info.plist"
+$PLIST_BUDDY -c "Set :CFBundleName FireGecko" "$APP/Info.plist"
+$PLIST_BUDDY -c "Set :AppIdentifierPrefix FIREGECKO" "$APP/Info.plist" 2>/dev/null || true
+$PLIST_BUDDY -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
+
+# Debug symbols are not needed on device.
+find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' -o -perm -u+x \) | while read -r file; do
+	if file "$file" | grep -q 'Mach-O'; then
+		xcrun strip -S -x "$file" 2>/dev/null || true
+	fi
+done
+find "$APP" -name '*.dSYM' -prune -exec rm -rf {} +
 
 SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
 "$(xcrun --sdk iphoneos --find clang)" -arch arm64 -isysroot "$SDK_PATH" -miphoneos-version-min=15.0 -Os \
@@ -33,10 +57,21 @@ SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
 chmod 0755 "$APP/ts_ptrace_jit"
 ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/ts_ptrace_jit"
 
-HELPER_EXEC="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/PlugIns/Helper.appex/Info.plist")"
-ldid -S"$ENTITLEMENTS/FireGecko-Helper.private.entitlements" "$APP/PlugIns/Helper.appex/$HELPER_EXEC"
+# Re-sign everything stripping touched, then the helper and the app with their entitlements.
+find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' \) -exec ldid -S {} \;
+for framework in "$APP/Frameworks/"*.framework; do
+	[ -d "$framework" ] || continue
+	binary="$framework/$($PLIST_BUDDY -c 'Print :CFBundleExecutable' "$framework/Info.plist" 2>/dev/null || basename "$framework" .framework)"
+	[ -f "$binary" ] && ldid -S "$binary"
+done
+HELPER_EXEC="$($PLIST_BUDDY -c 'Print :CFBundleExecutable' "$APP/PlugIns/$HELPER/Info.plist")"
+ldid -S"$ENTITLEMENTS/FireGecko-Helper.private.entitlements" "$APP/PlugIns/$HELPER/$HELPER_EXEC"
 ldid -S"$ENTITLEMENTS/FireGecko.private.entitlements" "$APP/$EXECUTABLE"
+
+echo "Largest items in $APP_NAME_OUT:"
+du -sh "$APP"
+find "$APP" -type f -size +5M -exec du -h {} + | sort -rh | head -n 20
 
 cd "$WORK_DIR"
 zip -qr "$OUTPUT" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
-echo "$OUTPUT"
+du -h "$OUTPUT"

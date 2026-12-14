@@ -123,9 +123,10 @@ group_entry = (
 
 script = oid("script:helper")
 shell = (
-    'set -e\\nSRC=\\"${PROJECT_DIR}/../../build/gecko-frameworks/Helper.appex\\"\\n'
+    # Gecko looks the helper up as "Reynard Helper.appex" (patches/ipc/glue/NSExtensionUtils.mm).
+    'set -e\\nSRC=\\"${PROJECT_DIR}/../../build/gecko-frameworks/Reynard Helper.appex\\"\\n'
     'DST=\\"${TARGET_BUILD_DIR}/${PLUGINS_FOLDER_PATH}\\"\\n'
-    'mkdir -p \\"$DST\\"\\nrm -rf \\"$DST/Helper.appex\\"\\ncp -R \\"$SRC\\" \\"$DST/\\"\\n'
+    'mkdir -p \\"$DST\\"\\nrm -rf \\"$DST/Reynard Helper.appex\\"\\ncp -R \\"$SRC\\" \\"$DST/\\"\\n'
 )
 script_entry = (
     f"\t\t{script} /* Embed Gecko Helper */ = {{\n\t\t\tisa = PBXShellScriptBuildPhase;\n"
