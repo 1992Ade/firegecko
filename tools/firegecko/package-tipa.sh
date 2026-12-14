@@ -39,8 +39,10 @@ rm -rf "$APP/Watch" "$APP/AppClips"
 $PLIST_BUDDY -c "Set :CFBundleIdentifier $BUNDLE_ID" "$APP/Info.plist"
 $PLIST_BUDDY -c "Set :CFBundleDisplayName FireGecko" "$APP/Info.plist" 2>/dev/null \
 	|| $PLIST_BUDDY -c "Add :CFBundleDisplayName string FireGecko" "$APP/Info.plist"
-$PLIST_BUDDY -c "Set :CFBundleName FireGecko" "$APP/Info.plist"
-$PLIST_BUDDY -c "Set :AppIdentifierPrefix FIREGECKO" "$APP/Info.plist" 2>/dev/null || true
+$PLIST_BUDDY -c "Set :CFBundleName FireGecko" "$APP/Info.plist" 2>/dev/null \
+	|| $PLIST_BUDDY -c "Add :CFBundleName string FireGecko" "$APP/Info.plist"
+$PLIST_BUDDY -c "Set :AppIdentifierPrefix FIREGECKO" "$APP/Info.plist" 2>/dev/null \
+	|| $PLIST_BUDDY -c "Add :AppIdentifierPrefix string FIREGECKO" "$APP/Info.plist"
 $PLIST_BUDDY -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
 
 # Debug symbols are not needed on device.
