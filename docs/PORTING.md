@@ -31,7 +31,23 @@ layer, the content/GPU helper extension, JIT) comes from Reynard (`engine/`,
   `GeckoView.framework` + helper, Firefox (scheme `Firefox`) and
   `FireGecko-TrollStore.tipa`.
 
-## Next: move the Client from WKWebView to Gecko
+## Tabs on Gecko (first pass, builds)
+
+`TabWebView` now subclasses `app/GeckoEngine/GeckoWebView.swift`, a Gecko-backed
+view with the WKWebView members the Client uses. Page state reaches the BVC by
+KVO as before; navigation decisions, popups, `window.close`, crashes and the
+link context menu go through `BrowserViewController+Gecko.swift`
+(`GeckoWebViewNavigationDelegate`). Private tabs use Gecko private mode.
+
+Off under Gecko until they are rebuilt on Gecko APIs or a built-in
+WebExtension (they depend on WebKit script injection): summarizer,
+translations, form autofill / password manager scripts, reader mode scripts,
+night mode, Relay email fill, WebCompat page reader, Firefox's WebKit error
+pages (Gecko shows its own), typed-URL visit types in history. The old
+WKNavigationDelegate / WKUIDelegate code in BVC is still there but no longer
+called.
+
+## Next: finish moving the Client from WKWebView to Gecko
 
 Firefox's Client still talks to `WKWebView` directly (`Tab.webView` is a
 `TabWebView: WKWebView`, ~330 references in ~70 files). Plan: turn
