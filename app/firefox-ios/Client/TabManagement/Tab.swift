@@ -519,6 +519,7 @@ class Tab: NSObject,
         didSet {
             if let webView = webView {
                 webView.navigationDelegate = navigationDelegate
+                webView.geckoNavigationDelegate = navigationDelegate as? GeckoWebViewNavigationDelegate
             }
         }
     }
@@ -544,9 +545,11 @@ class Tab: NSObject,
 
         let webView = TabWebView(frame: .zero,
                                  configuration: requiredConfiguration,
+                                 isPrivate: isPrivate,
                                  windowUUID: windowUUID,
                                  certStore: profile.certStore)
         webView.configure(delegate: self, navigationDelegate: navigationDelegate)
+        webView.geckoNavigationDelegate = navigationDelegate as? GeckoWebViewNavigationDelegate
         webView.accessibilityLabel = .WebViewAccessibilityLabel
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsLinkPreview = true

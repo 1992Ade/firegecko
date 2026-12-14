@@ -697,7 +697,7 @@ extension BrowserViewController: WKNavigationDelegate {
         decisionHandler(.allow)
     }
 
-    private func handleSpecialSchemeNavigation(url: URL, tab: Tab) {
+    func handleSpecialSchemeNavigation(url: URL, tab: Tab) {
         guard tab.popupThrottler.canShowAlert(type: .externalScheme) else { return }
         tab.popupThrottler.willShowAlert(type: .externalScheme)
 
@@ -798,7 +798,7 @@ extension BrowserViewController: WKNavigationDelegate {
         }
     }
 
-    private func handleMailToNavigation(url: URL) {
+    func handleMailToNavigation(url: URL) {
         showExternalAlert(withText: .ExternalMailLinkConfirmation) { _ in
             if let mailToMetadata = url.mailToMetadata(),
                let mailScheme = self.profile.prefs.stringForKey(PrefsKeys.KeyMailToOption),

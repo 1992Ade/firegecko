@@ -104,6 +104,7 @@ class TabWebView: GeckoWebView, MenuHelperWebViewInterface, ThemeApplicable, Not
     init(
         frame: CGRect,
         configuration: WKWebViewConfiguration,
+        isPrivate: Bool = false,
         windowUUID: WindowUUID,
         certStore: CertStore,
         notificationCenter: NotificationProtocol = NotificationCenter.default
@@ -111,7 +112,7 @@ class TabWebView: GeckoWebView, MenuHelperWebViewInterface, ThemeApplicable, Not
         self.windowUUID = windowUUID
         self.certStore = certStore
         self.notificationCenter = notificationCenter
-        super.init(frame: frame, configuration: configuration)
+        super.init(frame: frame, configuration: configuration, isPrivate: isPrivate)
         observeHardwareKeyboardChanges()
     }
 
