@@ -18,7 +18,9 @@ permissions:
 jobs:
   gecko-key:
     name: Look up cached Gecko
-    runs-on: xcode-27
+    # Any macOS image works for the lookup (same cache path); xcode-27 runners
+    # are sometimes not available for a while.
+    runs-on: macos-26
     outputs:
       key: ${{ steps.key.outputs.key }}
       hit: ${{ steps.lookup.outputs.cache-hit }}
