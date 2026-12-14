@@ -53,7 +53,7 @@ class MockTabManager: TabManager {
         return tabs[index]
     }
 
-    subscript(webView: WKWebView) -> Tab? {
+    subscript(webView: UIView) -> Tab? {
         return tabs.first {
             $0.webView === webView
         }

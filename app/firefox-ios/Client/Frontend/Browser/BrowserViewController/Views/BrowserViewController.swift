@@ -84,7 +84,7 @@ class BrowserViewController: UIViewController,
 
     nonisolated let windowUUID: WindowUUID
     var currentWindowUUID: UUID? { return windowUUID }
-    var observedWebViews = WeakList<WKWebView>()
+    var observedWebViews = WeakList<TabWebView>()
 
     var themeManager: ThemeManager
     var notificationCenter: NotificationProtocol
@@ -2470,7 +2470,7 @@ class BrowserViewController: UIViewController,
     ) {
         guard let kp = keyPath,
               let path = KVOConstants(rawValue: kp),
-              let webView = object as? WKWebView
+              let webView = object as? TabWebView
         else {
             logger.log("BVC observeValue webpage unhandled KVO",
                        level: .info,
@@ -2508,7 +2508,7 @@ class BrowserViewController: UIViewController,
         }
     }
 
-    private func handleEstimatedProgress(tab: Tab, webView: WKWebView, progress: Double?) {
+    private func handleEstimatedProgress(tab: Tab, webView: TabWebView, progress: Double?) {
         guard tab === tabManager.selectedTab else { return }
         let isLoadingDocument = tab.isDownloadingDocument()
         let isValidURL = if let url = webView.url {
@@ -2542,7 +2542,7 @@ class BrowserViewController: UIViewController,
         store.dispatch(action)
     }
 
-    private func handleURL(url: URL?, tab: Tab, webView: WKWebView) {
+    private func handleURL(url: URL?, tab: Tab, webView: TabWebView) {
         // Special case for popups, do not show URL in the UI until we have loaded
         // All new popup webViews are created with "about:blank" url
         if tab.url?.absoluteString == "about:blank" && webView.url == nil {
@@ -2640,7 +2640,7 @@ class BrowserViewController: UIViewController,
         dispatchBackForwardToolbarAction(canGoForward: canGoForward, windowUUID: windowUUID)
     }
 
-    private func handleHasOnlySecureContentChanged(webView: WKWebView) {
+    private func handleHasOnlySecureContentChanged(webView: TabWebView) {
         store.dispatch(
             TrackingProtectionAction(windowUUID: windowUUID,
                                      actionType: TrackingProtectionActionType.updateConnectionStatus)
@@ -4520,7 +4520,7 @@ extension BrowserViewController: LegacyTabDelegate {
 
     // MARK: - KVO Observation
 
-    func beginObserving(webView: WKWebView) {
+    func beginObserving(webView: TabWebView) {
         guard !observedWebViews.contains(webView) else {
             logger.log("Duplicate observance of webView", level: .warning, category: .webview)
             return
@@ -4529,7 +4529,7 @@ extension BrowserViewController: LegacyTabDelegate {
         KVOs.forEach { webView.addObserver(self, forKeyPath: $0.rawValue, options: .new, context: nil) }
     }
 
-    func stopObserving(webView: WKWebView) {
+    func stopObserving(webView: TabWebView) {
         guard observedWebViews.contains(webView) else {
             logger.log("Duplicate KVO de-registration of webView", level: .warning, category: .webview)
             return

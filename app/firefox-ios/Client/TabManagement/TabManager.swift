@@ -29,7 +29,7 @@ protocol TabManager: AnyObject {
     var normalTabs: [Tab] { get }
     var privateTabs: [Tab] { get }
 
-    subscript(webView: WKWebView) -> Tab? { get }
+    subscript(webView: UIView) -> Tab? { get }
 
     // MARK: - Add/Remove Delegate
     func addDelegate(_ delegate: TabManagerDelegate)

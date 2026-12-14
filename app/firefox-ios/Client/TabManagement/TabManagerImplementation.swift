@@ -155,7 +155,7 @@ final class TabManagerImplementation: NSObject,
         return tabs[index]
     }
 
-    subscript(webView: WKWebView) -> Tab? {
+    subscript(webView: UIView) -> Tab? {
         for tab in tabs where tab.webView === webView {
             return tab
         }
