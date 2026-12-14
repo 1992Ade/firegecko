@@ -146,9 +146,14 @@ GECKO_LDFLAGS = [
 ]
 SETTINGS = (
     '\t\t\t\tGECKO_SRC = "$(PROJECT_DIR)/../../engine/firefox";\n'
+    '\t\t\t\tGECKO_BROWSER = "$(PROJECT_DIR)/../../browser";\n'
     '\t\t\t\tGECKO_DIST = "$(GECKO_SRC)/obj-aarch64-apple-ios/dist";\n'
     f'\t\t\t\tFRAMEWORK_SEARCH_PATHS = ("$(inherited)", "{PREBUILT}", );\n'
-    '\t\t\t\tHEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", );\n'
+    # GeckoView.swiftmodule carries Reynard's bridging header, so its headers must resolve too.
+    '\t\t\t\tHEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", '
+    '"$(GECKO_BROWSER)/GeckoView", "$(GECKO_BROWSER)/GeckoView/Runtime", "$(GECKO_BROWSER)/GeckoView/Support", '
+    '"$(GECKO_BROWSER)/Helper", "$(GECKO_BROWSER)/Reynard/Bridging", "$(GECKO_BROWSER)/Reynard/JIT", '
+    '"$(GECKO_BROWSER)/Reynard/JIT/RPPairing", "$(GECKO_BROWSER)/Reynard/Shared", );\n'
     '\t\t\t\tLIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );\n'
 )
 
