@@ -53,7 +53,23 @@ def block_id(text, isa, name, within=None):
 
 text = open(PROJECT).read()
 if oid("group") in text:
-    print("Client.xcodeproj already has the Gecko integration")
+    target = re.search(r"(\w{24}) /\* Client \*/ = \{\s*isa = PBXNativeTarget;.*?\n\t\t\};", text, re.S)
+    sources_phase = re.search(r"(\w{24}) /\* Sources \*/", re.search(r"buildPhases = \((.*?)\);", target.group(0), re.S).group(1)).group(1)
+    added = []
+    for name in sorted(f for f in os.listdir(SOURCES_DIR) if f.endswith(".swift")):
+        ref, build = oid(f"ref:{name}"), oid(f"build:{name}")
+        if ref in text:
+            continue
+        text = insert_in_section(text, "PBXFileReference", [
+            f'\t\t{ref} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; '
+            f'name = {name}; path = ../GeckoEngine/{name}; sourceTree = SOURCE_ROOT; }};\n'])
+        text = insert_in_section(text, "PBXBuildFile", [
+            f"\t\t{build} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref} /* {name} */; }};\n"])
+        text = append_to_list(text, oid("group"), "children", [f"{ref} /* {name} */"])
+        text = append_to_list(text, sources_phase, "files", [f"{build} /* {name} in Sources */"])
+        added.append(name)
+    open(PROJECT, "w").write(text)
+    print("Client.xcodeproj already integrated; added:", ", ".join(added) or "nothing")
     sys.exit(0)
 
 target = re.search(r"(\w{24}) /\* Client \*/ = \{\s*isa = PBXNativeTarget;.*?\n\t\t\};", text, re.S)

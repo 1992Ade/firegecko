@@ -62,9 +62,9 @@ protocol LegacyTabDelegate: AnyObject {
     @MainActor
     func tab(_ tab: Tab, didSelectSearchWithFirefoxForSelection selection: String)
     @MainActor
-    func tab(_ tab: Tab, didCreateWebView webView: WKWebView)
+    func tab(_ tab: Tab, didCreateWebView webView: TabWebView)
     @MainActor
-    func tab(_ tab: Tab, willDeleteWebView webView: WKWebView)
+    func tab(_ tab: Tab, willDeleteWebView webView: TabWebView)
 }
 
 enum TabUrlType: String {
@@ -445,7 +445,7 @@ class Tab: NSObject,
 
     var pageZoom: CGFloat = 1.0 {
         didSet {
-            webView?.setValue(pageZoom, forKey: "viewScale")
+            webView?.setPageZoom(pageZoom)
         }
     }
 
@@ -583,7 +583,7 @@ class Tab: NSObject,
         }
     }
 
-    func restore(_ webView: WKWebView, interactionState: Data? = nil) {
+    func restore(_ webView: TabWebView, interactionState: Data? = nil) {
         if let url = url {
             if let internalURL = InternalURL(url),
                internalURL.isAboutHomeURL {
@@ -707,13 +707,13 @@ class Tab: NSObject,
         _ = webView?.goForward()
     }
 
-    func goToBackForwardListItem(_ item: WKBackForwardListItem) {
+    func goToBackForwardListItem(_ item: GeckoBackForwardItem) {
         cancelTemporaryDocumentDownload()
         _ = webView?.go(to: item)
     }
 
     @discardableResult
-    func loadRequest(_ request: URLRequest) -> WKNavigation? {
+    func loadRequest(_ request: URLRequest) -> GeckoNavigation? {
         cancelTemporaryDocumentDownload(forceReload: false)
         if let webView = webView {
             // Convert about:reader?url=http://example.com URLs to local ReaderMode URLs
@@ -988,7 +988,7 @@ class Tab: NSObject,
                 guard let url else { return }
 
                 // Prevent the WebView to load a new item so it doesn't add a new entry to the back and forward list.
-                if let item = self?.backForwardList?.firstItem(with: url) as? WKBackForwardListItem {
+                if let item = self?.backForwardList?.firstItem(with: url) as? GeckoBackForwardItem {
                     self?.webView?.go(to: item)
                 } else {
                     self?.webView?.loadFileURL(url, allowingReadAccessTo: url)

@@ -8,7 +8,7 @@ import WebKit
 
 typealias BackForwardListItem = EngineSessionBackForwardListItem
 
-/// An interface that mimic a `WKBackForwardList` from `WebKit`.
+/// An interface that mimic a `GeckoBackForwardList` from `WebKit`.
 /// It allows to decouple `Tab`'s clients from `WebKit`.
 @MainActor
 protocol BackForwardList {
@@ -27,7 +27,7 @@ protocol BackForwardList {
 
 /// The back and forward list managed by a `Tab`.
 ///
-/// The object is built upon a source `WKBackForwardList`
+/// The object is built upon a source `GeckoBackForwardList`
 /// and maps any local temporary document items with their correct online source URL.
 @MainActor
 class TabBackForwardList: BackForwardList {
@@ -35,10 +35,10 @@ class TabBackForwardList: BackForwardList {
     var backList: [BackForwardListItem]
     var forwardList: [BackForwardListItem]
 
-    private let sourceBackForwardList: WKBackForwardList
+    private let sourceBackForwardList: GeckoBackForwardList
     private let temporaryDocumentSession: TemporaryDocumentSession
 
-    init(backForwardList: WKBackForwardList,
+    init(backForwardList: GeckoBackForwardList,
          temporaryDocumentSession: TemporaryDocumentSession) {
         self.sourceBackForwardList = backForwardList
         self.temporaryDocumentSession = temporaryDocumentSession
@@ -54,7 +54,7 @@ class TabBackForwardList: BackForwardList {
         }
     }
 
-    static func mapIfNeeded(item: WKBackForwardListItem,
+    static func mapIfNeeded(item: GeckoBackForwardItem,
                             documentSession: TemporaryDocumentSession) -> BackForwardListItem {
         if item.url.isFileURL, let sourceURL = documentSession[item.url] {
             return TemporaryDocumentBackForwardListItem(url: sourceURL, title: item.title, localItem: item)

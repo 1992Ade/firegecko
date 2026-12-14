@@ -8,11 +8,11 @@ import WebKit
 class TemporaryDocumentBackForwardListItem: BackForwardListItem {
     let url: URL
     let title: String?
-    let localItem: WKBackForwardListItem
+    let localItem: GeckoBackForwardItem
 
     init(url: URL,
          title: String?,
-         localItem: WKBackForwardListItem) {
+         localItem: GeckoBackForwardItem) {
         self.url = url
         self.title = title
         self.localItem = localItem

@@ -1,0 +1,444 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/
+
+import GeckoView
+import UIKit
+import WebEngine
+import WebKit
+
+/// Returned by the navigation methods in place of `WKNavigation`.
+final class GeckoNavigation: NSObject {}
+
+final class GeckoBackForwardItem: NSObject, EngineSessionBackForwardListItem {
+    let url: URL
+    let initialURL: URL
+    let title: String?
+    let index: Int
+
+    init(url: URL, title: String?, index: Int) {
+        self.url = url
+        self.initialURL = url
+        self.title = title
+        self.index = index
+    }
+}
+
+final class GeckoBackForwardList: NSObject {
+    let backList: [GeckoBackForwardItem]
+    let forwardList: [GeckoBackForwardItem]
+    let currentItem: GeckoBackForwardItem?
+
+    var backItem: GeckoBackForwardItem? { backList.last }
+    var forwardItem: GeckoBackForwardItem? { forwardList.first }
+
+    init(state: GeckoSessionState?) {
+        let items = (state?.history ?? []).enumerated().compactMap { index, entry -> GeckoBackForwardItem? in
+            guard let url = URL(string: entry.url) else { return nil }
+            return GeckoBackForwardItem(url: url, title: entry.title, index: index)
+        }
+        let current = state?.currentHistoryIndex ?? items.count - 1
+        backList = Array(items.prefix(max(current, 0)))
+        forwardList = current + 1 < items.count ? Array(items.suffix(from: current + 1)) : []
+        currentItem = items.indices.contains(current) ? items[current] : nil
+    }
+
+    func item(at offset: Int) -> GeckoBackForwardItem? {
+        if offset == 0 { return currentItem }
+        if offset < 0 { return backList.indices.contains(backList.count + offset) ? backList[backList.count + offset] : nil }
+        return forwardList.indices.contains(offset - 1) ? forwardList[offset - 1] : nil
+    }
+}
+
+/// Navigation events of a `GeckoWebView`, the Gecko counterpart of the parts of
+/// `WKNavigationDelegate` / `WKUIDelegate` Firefox relies on.
+@MainActor
+protocol GeckoWebViewNavigationDelegate: AnyObject {
+    func geckoWebView(_ webView: GeckoWebView, decidePolicyFor url: URL, isUserGesture: Bool, opensNewWindow: Bool) async -> Bool
+    func geckoWebView(_ webView: GeckoWebView, didStartLoading url: URL?)
+    func geckoWebView(_ webView: GeckoWebView, didCommit url: URL)
+    func geckoWebView(_ webView: GeckoWebView, didFinishLoading success: Bool)
+    func geckoWebView(_ webView: GeckoWebView, didFailWith error: NSError)
+    func geckoWebView(_ webView: GeckoWebView, createWebViewFor url: URL, background: Bool) -> GeckoWebView?
+    func geckoWebViewDidClose(_ webView: GeckoWebView)
+    func geckoWebViewContentProcessDidTerminate(_ webView: GeckoWebView)
+    func geckoWebView(_ webView: GeckoWebView, contextMenuFor element: ContextElement, at point: CGPoint)
+}
+
+/// A Gecko-backed web view exposing the subset of the `WKWebView` API that
+/// Firefox's Client uses (KVO-observable `url`, `title`, `isLoading`,
+/// `estimatedProgress`, `canGoBack`, `canGoForward`), so `TabWebView` can
+/// subclass it instead of `WKWebView`.
+class GeckoWebView: UIView {
+    let configuration: WKWebViewConfiguration
+    let geckoSession: GeckoSession
+    private let geckoView = GeckoView(frame: .zero)
+    private var sessionState: GeckoSessionState?
+    private var isSecure = true
+    private var pendingWindowId: String?
+
+    /// Kept for source compatibility; Gecko reports through `geckoNavigationDelegate`.
+    weak var navigationDelegate: WKNavigationDelegate?
+    weak var uiDelegate: WKUIDelegate?
+    weak var geckoNavigationDelegate: GeckoWebViewNavigationDelegate?
+
+    @objc dynamic private(set) var url: URL?
+    @objc dynamic private(set) var title: String?
+    @objc dynamic private(set) var isLoading = false
+    @objc dynamic private(set) var estimatedProgress: Double = 0
+    @objc dynamic private(set) var canGoBack = false
+    @objc dynamic private(set) var canGoForward = false
+    @objc dynamic var hasOnlySecureContent: Bool { isSecure }
+
+    /// Gecko scrolls its own content; this view mirrors the page's scroll offset
+    /// for the toolbar and pull-to-refresh code.
+    let scrollView = UIScrollView()
+
+    var customUserAgent: String?
+    var allowsBackForwardNavigationGestures = false
+    var allowsLinkPreview = true
+    var isInspectable = false
+    var isFindInteractionEnabled = false
+    var findInteraction: UIFindInteraction? { nil }
+    var underPageBackgroundColor: UIColor? = nil
+    var obscuredContentInsets: UIEdgeInsets = .zero
+
+    var backForwardList: GeckoBackForwardList { GeckoBackForwardList(state: sessionState) }
+
+    /// Session history as Data (replaces `WKWebView.interactionState`).
+    var interactionState: Any? {
+        get { sessionState?.serializedString()?.data(using: .utf8) }
+        set {
+            guard let data = newValue as? Data,
+                  let string = String(data: data, encoding: .utf8),
+                  let state = GeckoSessionState(serializedString: string) else { return }
+            geckoSession.restoreState(state)
+        }
+    }
+
+    init(frame: CGRect, configuration: WKWebViewConfiguration, isPrivate: Bool = false, settings: GeckoSessionSettings = .default) {
+        self.configuration = configuration
+        geckoSession = GeckoSession(settings: settings, isPrivateMode: isPrivate)
+        super.init(frame: frame)
+
+        scrollView.isUserInteractionEnabled = false
+        scrollView.isHidden = true
+        addSubview(scrollView)
+
+        geckoView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(geckoView)
+        NSLayoutConstraint.activate([
+            geckoView.topAnchor.constraint(equalTo: topAnchor),
+            geckoView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            geckoView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            geckoView.trailingAnchor.constraint(equalTo: trailingAnchor),
+        ])
+
+        let handler = GeckoWebViewEventHandler(owner: self)
+        geckoSession.navigationDelegate = handler
+        geckoSession.progressDelegate = handler
+        geckoSession.contentDelegate = handler
+        geckoSession.scrollDelegate = handler
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Opens the Gecko window and shows it; `windowId` is set when Gecko asked
+    /// for this view as a new window (target=_blank / window.open).
+    func openSessionIfNeeded() {
+        guard !geckoSession.isOpen() else { return }
+        geckoSession.open(windowId: pendingWindowId)
+        geckoView.session = geckoSession
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        openSessionIfNeeded()
+        geckoSession.setActive(window != nil)
+    }
+
+    // MARK: - Navigation
+
+    @discardableResult
+    func load(_ request: URLRequest) -> GeckoNavigation? {
+        guard let url = request.url else { return nil }
+        openSessionIfNeeded()
+        let bypass = request.cachePolicy == .reloadIgnoringLocalAndRemoteCacheData
+        geckoSession.load(url.absoluteString, flags: bypass ? GeckoSessionLoadFlags.bypassCache : GeckoSessionLoadFlags.none)
+        return GeckoNavigation()
+    }
+
+    @discardableResult
+    func loadFileURL(_ url: URL, allowingReadAccessTo readAccessURL: URL) -> GeckoNavigation? {
+        load(URLRequest(url: url))
+    }
+
+    @discardableResult
+    func loadHTMLString(_ string: String, baseURL: URL?) -> GeckoNavigation? {
+        let encoded = Data(string.utf8).base64EncodedString()
+        guard let url = URL(string: "data:text/html;charset=utf-8;base64,\(encoded)") else { return nil }
+        return load(URLRequest(url: url))
+    }
+
+    @discardableResult
+    func reload() -> GeckoNavigation? {
+        geckoSession.reload()
+        return GeckoNavigation()
+    }
+
+    @discardableResult
+    func reloadFromOrigin() -> GeckoNavigation? {
+        geckoSession.reload(flags: GeckoSessionLoadFlags.bypassCache)
+        return GeckoNavigation()
+    }
+
+    func stopLoading() {
+        geckoSession.stop()
+    }
+
+    @discardableResult
+    func goBack() -> GeckoNavigation? {
+        guard canGoBack else { return nil }
+        geckoSession.goBack()
+        return GeckoNavigation()
+    }
+
+    @discardableResult
+    func goForward() -> GeckoNavigation? {
+        guard canGoForward else { return nil }
+        geckoSession.goForward()
+        return GeckoNavigation()
+    }
+
+    @discardableResult
+    func go(to item: GeckoBackForwardItem) -> GeckoNavigation? {
+        geckoSession.goToHistoryIndex(item.index)
+        return GeckoNavigation()
+    }
+
+    func setPageZoom(_ scale: CGFloat) {
+        let current = geckoSession.settings
+        geckoSession.updateSettings(GeckoSessionSettings(
+            websiteMode: current.websiteMode,
+            pageZoom: PageZoomSetting(level: Int((scale * 100).rounded())),
+            language: current.language,
+            contextId: current.contextId,
+            displayMode: current.displayMode
+        ))
+    }
+
+    // MARK: - Scripts
+    // Gecko has no direct script evaluation from the embedder; features that
+    // depend on it get no result until they move to a built-in WebExtension.
+
+    func evaluateJavaScript(_ javaScriptString: String,
+                            completionHandler: (@MainActor (Any?, (any Error)?) -> Void)? = nil) {
+        completionHandler?(nil, GeckoWebViewError.scriptsUnsupported)
+    }
+
+    func evaluateJavascriptInDefaultContentWorld(_ javascript: String) {}
+
+    func evaluateJavascriptInDefaultContentWorld(_ javascript: String,
+                                                 _ frame: WKFrameInfo? = nil,
+                                                 _ completion: @escaping @MainActor (Any?, Error?) -> Void) {
+        completion(nil, GeckoWebViewError.scriptsUnsupported)
+    }
+
+    func evaluateJavascriptInCustomContentWorld(_ javascript: String, in contentWorld: WKContentWorld) {}
+
+    func callAsyncJavaScriptInDefaultContentWorld(_ script: String,
+                                                  arguments: [String: Any] = [:],
+                                                  completionHandler: (@MainActor (Result<Any, Error>) -> Void)? = nil) {
+        completionHandler?(.failure(GeckoWebViewError.scriptsUnsupported))
+    }
+
+    func replaceLocation(with url: URL) {
+        geckoSession.load(url.absoluteString, flags: GeckoSessionLoadFlags.replaceHistory)
+    }
+
+    func pauseAllMediaPlayback() async {
+        geckoSession.mediaSession.pause()
+    }
+
+    // MARK: - Snapshots
+
+    func takeSnapshot(with configuration: WKSnapshotConfiguration?,
+                      completionHandler: @escaping @MainActor (UIImage?, Error?) -> Void) {
+        geckoSession.snapshot(scale: window?.screen.scale ?? UIScreen.main.scale) { image in
+            MainActor.assumeIsolated { completionHandler(image, nil) }
+        }
+    }
+
+    // MARK: - Events (from GeckoWebViewEventHandler)
+
+    fileprivate func onLocationChange(_ string: String?) {
+        guard let string, let newURL = URL(string: string) else { return }
+        url = newURL
+        geckoNavigationDelegate?.geckoWebView(self, didCommit: newURL)
+    }
+
+    fileprivate func onPageStart(_ string: String) {
+        isLoading = true
+        estimatedProgress = 0.1
+        geckoNavigationDelegate?.geckoWebView(self, didStartLoading: URL(string: string))
+    }
+
+    fileprivate func onPageStop(_ success: Bool) {
+        estimatedProgress = 1
+        isLoading = false
+        geckoNavigationDelegate?.geckoWebView(self, didFinishLoading: success)
+    }
+
+    fileprivate func onProgress(_ percent: Int) {
+        estimatedProgress = Double(percent) / 100
+    }
+
+    fileprivate func onSecurityChange(_ secure: Bool) {
+        willChangeValue(for: \.hasOnlySecureContent)
+        isSecure = secure
+        didChangeValue(for: \.hasOnlySecureContent)
+    }
+
+    fileprivate func onSessionState(_ state: GeckoSessionState) {
+        sessionState = state
+    }
+
+    fileprivate func onTitle(_ newTitle: String) {
+        title = newTitle
+    }
+
+    fileprivate func onCanGoBack(_ value: Bool) { canGoBack = value }
+    fileprivate func onCanGoForward(_ value: Bool) { canGoForward = value }
+
+    fileprivate func onScroll(x: Int, y: Int) {
+        scrollView.contentOffset = CGPoint(x: x, y: y)
+    }
+
+    fileprivate func onLoadError(_ error: WebRequestError) {
+        let nsError = NSError(
+            domain: "GeckoView.WebRequestError",
+            code: NSURLErrorUnknown,
+            userInfo: [
+                NSLocalizedDescriptionKey: error.kind.rawValue,
+                NSURLErrorFailingURLStringErrorKey: error.uri ?? "",
+            ]
+        )
+        geckoNavigationDelegate?.geckoWebView(self, didFailWith: nsError)
+    }
+
+    fileprivate func decidePolicy(for request: LoadRequest) async -> AllowOrDeny {
+        guard let url = URL(string: request.uri), let delegate = geckoNavigationDelegate else { return .allow }
+        let allowed = await delegate.geckoWebView(
+            self, decidePolicyFor: url, isUserGesture: request.hasUserGesture, opensNewWindow: request.target != .current
+        )
+        return allowed ? .allow : .deny
+    }
+
+    fileprivate func newWindow(uri: String, windowId: String, target: LoadRequestTarget) -> GeckoSession? {
+        guard let url = URL(string: uri),
+              let child = geckoNavigationDelegate?.geckoWebView(self, createWebViewFor: url, background: target == .background)
+        else { return nil }
+        child.pendingWindowId = windowId
+        return child.geckoSession
+    }
+
+    fileprivate func onClose() {
+        geckoNavigationDelegate?.geckoWebViewDidClose(self)
+    }
+
+    fileprivate func onCrash() {
+        geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
+    }
+
+    fileprivate func onContextMenu(_ element: ContextElement, x: Int, y: Int) {
+        geckoNavigationDelegate?.geckoWebView(self, contextMenuFor: element, at: CGPoint(x: x, y: y))
+    }
+}
+
+enum GeckoWebViewError: Error {
+    case scriptsUnsupported
+}
+
+private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelegate, ContentDelegate, ScrollDelegate {
+    weak var owner: GeckoWebView?
+
+    init(owner: GeckoWebView) {
+        self.owner = owner
+    }
+
+    private func onMain(_ body: @MainActor (GeckoWebView) -> Void) {
+        MainActor.assumeIsolated {
+            guard let owner else { return }
+            body(owner)
+        }
+    }
+
+    func onLocationChange(session: GeckoSession, url: String?, permissions: [ContentPermission]) {
+        onMain { $0.onLocationChange(url) }
+    }
+
+    func onCanGoBack(session: GeckoSession, canGoBack: Bool) {
+        onMain { $0.onCanGoBack(canGoBack) }
+    }
+
+    func onCanGoForward(session: GeckoSession, canGoForward: Bool) {
+        onMain { $0.onCanGoForward(canGoForward) }
+    }
+
+    func onLoadRequest(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
+        guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
+        return await owner.decidePolicy(for: request)
+    }
+
+    func onLoadError(session: GeckoSession, error: WebRequestError) -> String? {
+        onMain { $0.onLoadError(error) }
+        return nil
+    }
+
+    func onNewSession(session: GeckoSession, uri: String, windowId: String,
+                      target: LoadRequestTarget) async -> GeckoSession? {
+        await MainActor.run { [weak self] in self?.owner?.newWindow(uri: uri, windowId: windowId, target: target) }
+    }
+
+    func onPageStart(session: GeckoSession, url: String) {
+        onMain { $0.onPageStart(url) }
+    }
+
+    func onPageStop(session: GeckoSession, success: Bool) {
+        onMain { $0.onPageStop(success) }
+    }
+
+    func onProgressChange(session: GeckoSession, progress: Int) {
+        onMain { $0.onProgress(progress) }
+    }
+
+    func onSessionStateChange(session: GeckoSession, sessionState: GeckoSessionState) {
+        onMain { $0.onSessionState(sessionState) }
+    }
+
+    func onTitleChange(session: GeckoSession, title: String) {
+        onMain { $0.onTitle(title) }
+    }
+
+    func onCloseRequest(session: GeckoSession) {
+        onMain { $0.onClose() }
+    }
+
+    func onCrash(session: GeckoSession) {
+        onMain { $0.onCrash() }
+    }
+
+    func onKill(session: GeckoSession) {
+        onMain { $0.onCrash() }
+    }
+
+    func onContextMenu(session: GeckoSession, screenX: Int, screenY: Int, element: ContextElement) {
+        onMain { $0.onContextMenu(element, x: screenX, y: screenY) }
+    }
+
+    func onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
+        onMain { $0.onScroll(x: scrollX, y: scrollY) }
+    }
+}

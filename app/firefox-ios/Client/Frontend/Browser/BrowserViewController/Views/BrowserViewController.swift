@@ -3722,7 +3722,7 @@ class BrowserViewController: UIViewController,
         return (userDefaults.object(forKey: keyAddressAutofill) as? Bool ?? true)
     }
 
-    private func autofillSetup(_ tab: Tab, didCreateWebView webView: WKWebView) {
+    private func autofillSetup(_ tab: Tab, didCreateWebView webView: TabWebView) {
         let formAutofillHelper = FormAutofillHelper(tab: tab)
         tab.addContentScript(formAutofillHelper, name: FormAutofillHelper.name())
 
@@ -4368,7 +4368,7 @@ extension BrowserViewController {
 
 // MARK: - LegacyTabDelegate
 extension BrowserViewController: LegacyTabDelegate {
-    func tab(_ tab: Tab, didCreateWebView webView: WKWebView) {
+    func tab(_ tab: Tab, didCreateWebView webView: TabWebView) {
         webView.frame = contentContainer.frame
         // Observers that live as long as the tab. Make sure these are all cleared in willDeleteWebView below!
         beginObserving(webView: webView)
@@ -4500,7 +4500,7 @@ extension BrowserViewController: LegacyTabDelegate {
         }
     }
 
-    func tab(_ tab: Tab, willDeleteWebView webView: WKWebView) {
+    func tab(_ tab: Tab, willDeleteWebView webView: TabWebView) {
         tab.cancelQueuedAlerts()
         stopObserving(webView: webView)
         scrollController.stopObserving(scrollView: webView.scrollView)

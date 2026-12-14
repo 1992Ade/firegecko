@@ -333,7 +333,7 @@ class BackForwardListViewController: UIViewController,
         let item = listData[indexPath.row]
         if let item = item as? TemporaryDocumentBackForwardListItem {
             tabManager?.selectedTab?.goToBackForwardListItem(item.localItem)
-        } else if let item = item as? WKBackForwardListItem {
+        } else if let item = item as? GeckoBackForwardItem {
             tabManager?.selectedTab?.goToBackForwardListItem(item)
         }
         dismiss(animated: true, completion: nil)
