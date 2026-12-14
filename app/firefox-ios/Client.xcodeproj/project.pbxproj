@@ -12728,7 +12728,7 @@
 		FCEC72BC059383DB11EF5D5B /* GeckoStartup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoStartup.swift; path = ../GeckoEngine/GeckoStartup.swift; sourceTree = SOURCE_ROOT; };
 		17F66F161598CAD656AB1F7B /* GeckoView.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GeckoView.framework; path = "../../build/gecko-frameworks/GeckoView.framework"; sourceTree = SOURCE_ROOT; };
 		B44CD06426905D6F4CA64581 /* GeckoWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoWebView.swift; path = ../GeckoEngine/GeckoWebView.swift; sourceTree = SOURCE_ROOT; };
-		E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BrowserViewController+Gecko.swift; path = ../GeckoEngine/BrowserViewController+Gecko.swift; sourceTree = SOURCE_ROOT; };
+		E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BrowserViewController+Gecko.swift"; path = "../GeckoEngine/BrowserViewController+Gecko.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */

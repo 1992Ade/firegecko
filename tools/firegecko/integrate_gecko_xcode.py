@@ -62,7 +62,7 @@ if oid("group") in text:
             continue
         text = insert_in_section(text, "PBXFileReference", [
             f'\t\t{ref} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; '
-            f'name = {name}; path = ../GeckoEngine/{name}; sourceTree = SOURCE_ROOT; }};\n'])
+            f'name = "{name}"; path = "../GeckoEngine/{name}"; sourceTree = SOURCE_ROOT; }};\n'])
         text = insert_in_section(text, "PBXBuildFile", [
             f"\t\t{build} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref} /* {name} */; }};\n"])
         text = append_to_list(text, oid("group"), "children", [f"{ref} /* {name} */"])
@@ -96,7 +96,7 @@ for name in swift_files:
     ref, build = oid(f"ref:{name}"), oid(f"build:{name}")
     file_refs.append(
         f'\t\t{ref} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; '
-        f'name = {name}; path = ../GeckoEngine/{name}; sourceTree = SOURCE_ROOT; }};\n'
+        f'name = "{name}"; path = "../GeckoEngine/{name}"; sourceTree = SOURCE_ROOT; }};\n'
     )
     build_files.append(f"\t\t{build} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref} /* {name} */; }};\n")
     group_children.append(f"{ref} /* {name} */")
