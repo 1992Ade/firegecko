@@ -10,7 +10,7 @@ import GeckoView
 /// by running the bundled `ts_ptrace_jit` helper as root on each new "tab"
 /// process. Reduced from Reynard's JITController: FireGecko is TrollStore-only,
 /// so the pairing-file (StikDebug / idevice) path is not included.
-final class GeckoJIT {
+final class GeckoJIT: @unchecked Sendable {
     static let shared = GeckoJIT()
 
     private let attachQueue = DispatchQueue(label: "FireGecko.GeckoJIT", qos: .userInitiated)
