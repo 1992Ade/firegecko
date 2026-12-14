@@ -401,7 +401,7 @@ final class RelayController: RelayControllerProtocol, Notifiable {
 
 protocol RelayJavascriptEvaluator {
     @MainActor func evaluateJavaScript(_ javaScript: String,
-                                       for: WKWebView,
+                                       for: GeckoWebView,
                                        in frame: WKFrameInfo?,
                                        contentWorld: WKContentWorld) async throws -> Any?
 }

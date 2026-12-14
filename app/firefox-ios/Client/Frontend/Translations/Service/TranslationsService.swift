@@ -73,8 +73,9 @@ final class TranslationsService: TranslationsServiceProtocol {
         // Prewarm resources prior to calling the JS translation API.
         await modelsFetcher.prewarmResources(for: pageLanguage, to: targetLanguage)
         try Task.checkCancellation()
-        // Create a bridge to the translations engine.
-        _ = translationsEngine.bridge(to: webView)
+        // The translations engine bridges to a WKWebView; not available on Gecko yet
+        // (Gecko has its own translations, to be wired through GeckoView).
+        _ = translationsEngine
         try await startTranslationsJS(
             on: webView,
             from: pageLanguage,
@@ -97,19 +98,13 @@ final class TranslationsService: TranslationsServiceProtocol {
     /// Returns a BCP-47 language tag (e.g. "en", "fr") on success.
     /// Otherwise throws a typed `TranslationsServiceError`.
     func detectPageLanguage(for windowUUID: WindowUUID) async throws -> String {
-        let webView = try currentWebView(for: windowUUID)
-        let source = WebViewLanguageSampleSource(webView: webView)
-        do {
-            guard let language = try await languageDetector.detectLanguage(from: source) else {
-                throw TranslationsServiceError.pageLanguageDetectionFailed(description: "language_not_detected")
-            }
-            return language
-        } catch {
-            throw TranslationsServiceError.fromUnknown(error)
-        }
+        // Page sampling runs WebKit scripts; not available on Gecko yet.
+        _ = try currentWebView(for: windowUUID)
+        _ = languageDetector
+        throw TranslationsServiceError.pageLanguageDetectionFailed(description: "unavailable_on_gecko")
     }
 
-    private func currentDocumentIdJS(on webView: WKWebView) async throws -> String {
+    private func currentDocumentIdJS(on webView: GeckoWebView) async throws -> String {
         let failure = TranslationsServiceError.jsEvaluationFailed(
             reason: "JS evaluation failed: currentDocumentIdJS"
         )
@@ -132,7 +127,7 @@ final class TranslationsService: TranslationsServiceProtocol {
 
     /// Starts translations by calling into the JS bridge.
     /// Throws `.documentChanged` when the page navigated since the translation was requested.
-    private func startTranslationsJS(on webView: WKWebView,
+    private func startTranslationsJS(on webView: GeckoWebView,
                                      from: String,
                                      to: String,
                                      expecting documentId: String) async throws {
@@ -161,7 +156,7 @@ final class TranslationsService: TranslationsServiceProtocol {
     }
 
     /// Evaluates the JS hook to check whether initial translation output has been produced.
-    private func firstResponseReceivedJS(on webView: WKWebView) async throws {
+    private func firstResponseReceivedJS(on webView: GeckoWebView) async throws {
         let js = "return await window.__firefox__.Translations.isDone()"
         do {
             _ = try await webView.callAsyncJavaScript(js, contentWorld: .defaultClient)
