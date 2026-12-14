@@ -77,8 +77,13 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=NO \
-            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*Gecko|\*\* (ARCHIVE|BUILD) " || true
-          test -d "$PWD/dist/FireGecko.xcarchive/Products/Applications"
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || true
+          if [ ! -d "$PWD/dist/FireGecko.xcarchive/Products/Applications" ]; then
+            grep -nE "error:|fatal error|Could not resolve|failed" "$RUNNER_TEMP/xcodebuild.log" | grep -v "^.*warning" | sort -u -t: -k3 | head -150
+            echo "----- tail -------"
+            tail -80 "$RUNNER_TEMP/xcodebuild.log"
+            exit 1
+          fi
 
       - name: Upload build log
         if: ${{ always() }}
