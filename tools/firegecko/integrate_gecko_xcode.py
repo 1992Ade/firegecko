@@ -167,6 +167,8 @@ for config in re.findall(r"(\w{24}) /\*", configs):
         sys.exit(f"no buildSettings for {config}")
     end = text.index("\n\t\t\t};", match.end())
     settings = text[match.end():end]
+    for key in ("FRAMEWORK_SEARCH_PATHS", "HEADER_SEARCH_PATHS", "LIBRARY_SEARCH_PATHS"):
+        settings = re.sub(r"\t\t\t\t" + key + r" = (\([^;]*?\)|[^;\n]*);\n", "", settings, flags=re.S)
     ldflags = re.search(r"\t\t\t\tOTHER_LDFLAGS = \(\n(.*?)\t\t\t\t\);\n", settings, re.S)
     if ldflags:
         added = "".join(f"\t\t\t\t\t{flag},\n" for flag in GECKO_LDFLAGS)
