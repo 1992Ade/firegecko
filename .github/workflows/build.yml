@@ -79,7 +79,7 @@ jobs:
   app:
     name: FireGecko app
     needs: [gecko-key, gecko-standard-1, gecko-standard-2, gecko-standard-3]
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && needs.gecko-key.result == 'success' }}
     uses: ./.github/workflows/build-firegecko-app.yml
     with:
       checkout_ref: ${{ inputs.checkout_ref }}
