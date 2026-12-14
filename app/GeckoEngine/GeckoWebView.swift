@@ -294,6 +294,11 @@ class GeckoWebView: UIView {
         geckoSession.load(url.absoluteString, flags: GeckoSessionLoadFlags.replaceHistory)
     }
 
+    func setAllMediaPlaybackSuspended(_ suspended: Bool, completionHandler: (@MainActor () -> Void)? = nil) {
+        suspended ? geckoSession.mediaSession.pause() : geckoSession.mediaSession.play()
+        completionHandler?()
+    }
+
     func pauseAllMediaPlayback() async {
         geckoSession.mediaSession.pause()
     }
