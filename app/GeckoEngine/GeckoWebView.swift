@@ -64,6 +64,7 @@ protocol GeckoWebViewNavigationDelegate: AnyObject {
     func geckoWebViewDidClose(_ webView: GeckoWebView)
     func geckoWebViewContentProcessDidTerminate(_ webView: GeckoWebView)
     func geckoWebView(_ webView: GeckoWebView, contextMenuFor element: ContextElement, at point: CGPoint)
+    func geckoWebView(_ webView: GeckoWebView, didReceiveDownload response: WebResponse)
 }
 
 /// A Gecko-backed web view exposing the subset of the `WKWebView` API that
@@ -77,6 +78,7 @@ class GeckoWebView: UIView {
     private var sessionState: GeckoSessionState?
     private var isSecure = true
     private var pendingWindowId: String?
+    private var promptHandler: GeckoWebViewPromptHandler?
 
     /// Kept for source compatibility; Gecko reports through `geckoNavigationDelegate`.
     weak var navigationDelegate: WKNavigationDelegate?
@@ -99,6 +101,8 @@ class GeckoWebView: UIView {
     var allowsBackForwardNavigationGestures = false {
         didSet { updateNavigationGestures() }
     }
+    /// The page's processed web app manifest, if it has one.
+    private(set) var webAppManifest: [String: Any]?
     /// Desktop site requested for this tab; applied on the next load.
     var prefersDesktopSite = false
     private var navigationGestures: [UIScreenEdgePanGestureRecognizer] = []
@@ -148,6 +152,10 @@ class GeckoWebView: UIView {
         geckoSession.progressDelegate = handler
         geckoSession.contentDelegate = handler
         geckoSession.scrollDelegate = handler
+        let prompts = GeckoWebViewPromptHandler(window: { [weak self] in self?.window })
+        promptHandler = prompts
+        geckoSession.promptDelegate = prompts
+        geckoSession.permissionDelegate = prompts
     }
 
     required init?(coder: NSCoder) {
@@ -390,6 +398,7 @@ class GeckoWebView: UIView {
     }
 
     fileprivate func onPageStart(_ string: String) {
+        webAppManifest = nil
         isLoading = true
         estimatedProgress = 0.1
         geckoNavigationDelegate?.geckoWebView(self, didStartLoading: URL(string: string))
@@ -552,6 +561,14 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
 
     func onContextMenu(session: GeckoSession, screenX: Int, screenY: Int, element: ContextElement) {
         onMain { $0.onContextMenu(element, x: screenX, y: screenY) }
+    }
+
+    func onWebAppManifest(session: GeckoSession, manifest: Any) {
+        onMain { $0.webAppManifest = manifest as? [String: Any] }
+    }
+
+    func onExternalResponse(session: GeckoSession, response: WebResponse) {
+        onMain { $0.geckoNavigationDelegate?.geckoWebView($0, didReceiveDownload: response) }
     }
 
     func onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {

@@ -106,6 +106,7 @@ class SceneDelegate: UIResponder,
         // The set of open windows may have changed; only offer the "Combine Windows" Quick Action
         // when 2+ windows are open.
         MergeWindowsQuickActionController().update()
+        WebAppPresenter.shared.sceneDidBecomeActive()
     }
 
     // MARK: - Transitioning to Background
@@ -134,6 +135,7 @@ class SceneDelegate: UIResponder,
         openURLContexts URLContexts: Set<UIOpenURLContext>
     ) {
         guard let url = URLContexts.first?.url else { return }
+        if WebAppPresenter.shared.handle(url, scene: scene) { return }
         handleOpenURL(url)
     }
 
@@ -198,6 +200,12 @@ class SceneDelegate: UIResponder,
     }
 
     private func handle(connectionOptions: UIScene.ConnectionOptions) {
+        if let context = connectionOptions.urlContexts.first,
+           let scene = window?.windowScene,
+           WebAppPresenter.shared.handle(context.url, scene: scene) {
+            return
+        }
+
         if let context = connectionOptions.urlContexts.first,
            let route = routeBuilder.makeRoute(url: context.url) {
             handle(route: route)

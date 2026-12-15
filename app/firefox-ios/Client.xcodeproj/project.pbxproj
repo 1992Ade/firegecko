@@ -2487,6 +2487,32 @@
 		9E3FBBC1B886CFD9F6A1E6D4 /* GeckoWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44CD06426905D6F4CA64581 /* GeckoWebView.swift */; };
 		FD1B32AE7F91AFB6E8FA8036 /* BrowserViewController+Gecko.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */; };
 		967FEBADAFC8F56543C41579 /* GeckoWebsiteMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A36B991C00B66C8723BB64 /* GeckoWebsiteMode.swift */; };
+		7F194DF53554A65178162D3B /* ColorPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7D1909BCF893C4C8C2DD71 /* ColorPicker.swift */; };
+		FDCFEDF0F933B77C975A8C2E /* ContentPermissionPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0399FCD7111FE5810D047208 /* ContentPermissionPresentation.swift */; };
+		2AFF6B3F5967167C54C89240 /* DateTimePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AC90B4C864FADB3D92BC4EE /* DateTimePicker.swift */; };
+		60B6E2D38F130E2989B70106 /* DateTimePickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DAD6FF96D8C56B8F39F760B /* DateTimePickerViewController.swift */; };
+		889643739DCEFB05CF778C40 /* FilePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE1A55F6EB7F93ADF175693D /* FilePicker.swift */; };
+		160C756AF6131C67A808252B /* FilePickerAcceptedTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C3E267E96EC9226C1BBE66 /* FilePickerAcceptedTypes.swift */; };
+		CD8DA3B343BD51417AF5220C /* FilePickerDelegateCallbacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ECCFE424C98E43F9345C942 /* FilePickerDelegateCallbacks.swift */; };
+		4231EBB731B6FB656879A33B /* FilePickerDocumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25153E698F122E8FDDD5A37 /* FilePickerDocumentPicker.swift */; };
+		5A66EFB88909DCDC4897EB80 /* FilePickerMediaPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82A4B0B790329CBE5A482351 /* FilePickerMediaPicker.swift */; };
+		B6F3AE43204E841DEA3F522E /* FilePickerMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10707EE09EB69CD0A3EDE89B /* FilePickerMenu.swift */; };
+		FDFE00819E99A89900BA3D94 /* FilePickerMenuAnchorButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C5597E193CAD282551A5537 /* FilePickerMenuAnchorButton.swift */; };
+		E9CBCB3B3B137B48BC5C121C /* FilePickerStaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCD9E4186F9C3EE4A58AE47 /* FilePickerStaging.swift */; };
+		077E42D31712752CB88D3FDC /* GeckoPromptSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C8B7C288920DBEF623DA596 /* GeckoPromptSupport.swift */; };
+		D7948750BF9A5A416A0131E3 /* GeckoWebViewPromptHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3BD5CD5B40E87BB1601E538 /* GeckoWebViewPromptHandler.swift */; };
+		D57511A3A4CA3FC0E9C179D7 /* MultiSelectViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8393BC0995CBB4305A85855B /* MultiSelectViewController.swift */; };
+		5EDBE616A797CAFB18DD76EE /* PermissionPromptPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B97742C780087064E674DE9 /* PermissionPromptPresenter.swift */; };
+		9F1BF570358FF3D54E2CCA6B /* PromptAlertController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32FAC2B03A00E744D475CC9 /* PromptAlertController.swift */; };
+		2DA9525EFD0EE775B391D851 /* PromptPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F5FCFC72C0F2AF27A03BDC7 /* PromptPresenter.swift */; };
+		44A5A7821EFE493E4FF6FE0C /* SelectPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDCE9E551E21EB9B385E8881 /* SelectPicker.swift */; };
+		A4F409A76E800AA3A25CDCD4 /* SelectPickerMenuAnchorButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28DA50270A57C28052DF724 /* SelectPickerMenuAnchorButton.swift */; };
+		A93760C3F8E2BE6F4CA5ED7B /* AddWebAppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACAE0579D81DB046C43AC83 /* AddWebAppViewController.swift */; };
+		0D29E877C0D374A302C20715 /* WebApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68AF92DF3DBD7C2D3BFF1A63 /* WebApp.swift */; };
+		9EE92DA10DFCFCE5D8667454 /* WebAppInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B4630F5200B84CE39BD1353 /* WebAppInstaller.swift */; };
+		D1D8EDC781FE60EB41D2C0FA /* WebAppMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFB9DD81DCD1309A4F444407 /* WebAppMetadata.swift */; };
+		91AC51391E1942345F890D9C /* WebAppPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56DB507D0D76C2BD886B36C0 /* WebAppPresenter.swift */; };
+		81323D8B572FF0E19C207187 /* WebAppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12731,6 +12757,32 @@
 		B44CD06426905D6F4CA64581 /* GeckoWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoWebView.swift; path = ../GeckoEngine/GeckoWebView.swift; sourceTree = SOURCE_ROOT; };
 		E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BrowserViewController+Gecko.swift"; path = "../GeckoEngine/BrowserViewController+Gecko.swift"; sourceTree = SOURCE_ROOT; };
 		D5A36B991C00B66C8723BB64 /* GeckoWebsiteMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoWebsiteMode.swift"; path = "../GeckoEngine/GeckoWebsiteMode.swift"; sourceTree = SOURCE_ROOT; };
+		4F7D1909BCF893C4C8C2DD71 /* ColorPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ColorPicker.swift"; path = "../GeckoEngine/Prompts/ColorPicker.swift"; sourceTree = SOURCE_ROOT; };
+		0399FCD7111FE5810D047208 /* ContentPermissionPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ContentPermissionPresentation.swift"; path = "../GeckoEngine/Prompts/ContentPermissionPresentation.swift"; sourceTree = SOURCE_ROOT; };
+		1AC90B4C864FADB3D92BC4EE /* DateTimePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DateTimePicker.swift"; path = "../GeckoEngine/Prompts/DateTimePicker.swift"; sourceTree = SOURCE_ROOT; };
+		3DAD6FF96D8C56B8F39F760B /* DateTimePickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DateTimePickerViewController.swift"; path = "../GeckoEngine/Prompts/DateTimePickerViewController.swift"; sourceTree = SOURCE_ROOT; };
+		CE1A55F6EB7F93ADF175693D /* FilePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePicker.swift"; path = "../GeckoEngine/Prompts/FilePicker.swift"; sourceTree = SOURCE_ROOT; };
+		A2C3E267E96EC9226C1BBE66 /* FilePickerAcceptedTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePickerAcceptedTypes.swift"; path = "../GeckoEngine/Prompts/FilePickerAcceptedTypes.swift"; sourceTree = SOURCE_ROOT; };
+		6ECCFE424C98E43F9345C942 /* FilePickerDelegateCallbacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePickerDelegateCallbacks.swift"; path = "../GeckoEngine/Prompts/FilePickerDelegateCallbacks.swift"; sourceTree = SOURCE_ROOT; };
+		A25153E698F122E8FDDD5A37 /* FilePickerDocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePickerDocumentPicker.swift"; path = "../GeckoEngine/Prompts/FilePickerDocumentPicker.swift"; sourceTree = SOURCE_ROOT; };
+		82A4B0B790329CBE5A482351 /* FilePickerMediaPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePickerMediaPicker.swift"; path = "../GeckoEngine/Prompts/FilePickerMediaPicker.swift"; sourceTree = SOURCE_ROOT; };
+		10707EE09EB69CD0A3EDE89B /* FilePickerMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePickerMenu.swift"; path = "../GeckoEngine/Prompts/FilePickerMenu.swift"; sourceTree = SOURCE_ROOT; };
+		3C5597E193CAD282551A5537 /* FilePickerMenuAnchorButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePickerMenuAnchorButton.swift"; path = "../GeckoEngine/Prompts/FilePickerMenuAnchorButton.swift"; sourceTree = SOURCE_ROOT; };
+		6CCD9E4186F9C3EE4A58AE47 /* FilePickerStaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FilePickerStaging.swift"; path = "../GeckoEngine/Prompts/FilePickerStaging.swift"; sourceTree = SOURCE_ROOT; };
+		7C8B7C288920DBEF623DA596 /* GeckoPromptSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoPromptSupport.swift"; path = "../GeckoEngine/Prompts/GeckoPromptSupport.swift"; sourceTree = SOURCE_ROOT; };
+		F3BD5CD5B40E87BB1601E538 /* GeckoWebViewPromptHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoWebViewPromptHandler.swift"; path = "../GeckoEngine/Prompts/GeckoWebViewPromptHandler.swift"; sourceTree = SOURCE_ROOT; };
+		8393BC0995CBB4305A85855B /* MultiSelectViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MultiSelectViewController.swift"; path = "../GeckoEngine/Prompts/MultiSelectViewController.swift"; sourceTree = SOURCE_ROOT; };
+		7B97742C780087064E674DE9 /* PermissionPromptPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PermissionPromptPresenter.swift"; path = "../GeckoEngine/Prompts/PermissionPromptPresenter.swift"; sourceTree = SOURCE_ROOT; };
+		A32FAC2B03A00E744D475CC9 /* PromptAlertController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PromptAlertController.swift"; path = "../GeckoEngine/Prompts/PromptAlertController.swift"; sourceTree = SOURCE_ROOT; };
+		6F5FCFC72C0F2AF27A03BDC7 /* PromptPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PromptPresenter.swift"; path = "../GeckoEngine/Prompts/PromptPresenter.swift"; sourceTree = SOURCE_ROOT; };
+		CDCE9E551E21EB9B385E8881 /* SelectPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SelectPicker.swift"; path = "../GeckoEngine/Prompts/SelectPicker.swift"; sourceTree = SOURCE_ROOT; };
+		B28DA50270A57C28052DF724 /* SelectPickerMenuAnchorButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SelectPickerMenuAnchorButton.swift"; path = "../GeckoEngine/Prompts/SelectPickerMenuAnchorButton.swift"; sourceTree = SOURCE_ROOT; };
+		0ACAE0579D81DB046C43AC83 /* AddWebAppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AddWebAppViewController.swift"; path = "../GeckoEngine/WebApps/AddWebAppViewController.swift"; sourceTree = SOURCE_ROOT; };
+		68AF92DF3DBD7C2D3BFF1A63 /* WebApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebApp.swift"; path = "../GeckoEngine/WebApps/WebApp.swift"; sourceTree = SOURCE_ROOT; };
+		8B4630F5200B84CE39BD1353 /* WebAppInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebAppInstaller.swift"; path = "../GeckoEngine/WebApps/WebAppInstaller.swift"; sourceTree = SOURCE_ROOT; };
+		EFB9DD81DCD1309A4F444407 /* WebAppMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebAppMetadata.swift"; path = "../GeckoEngine/WebApps/WebAppMetadata.swift"; sourceTree = SOURCE_ROOT; };
+		56DB507D0D76C2BD886B36C0 /* WebAppPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebAppPresenter.swift"; path = "../GeckoEngine/WebApps/WebAppPresenter.swift"; sourceTree = SOURCE_ROOT; };
+		EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebAppViewController.swift"; path = "../GeckoEngine/WebApps/WebAppViewController.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18365,6 +18417,32 @@
 				B44CD06426905D6F4CA64581 /* GeckoWebView.swift */,
 				E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */,
 				D5A36B991C00B66C8723BB64 /* GeckoWebsiteMode.swift */,
+				4F7D1909BCF893C4C8C2DD71 /* ColorPicker.swift */,
+				0399FCD7111FE5810D047208 /* ContentPermissionPresentation.swift */,
+				1AC90B4C864FADB3D92BC4EE /* DateTimePicker.swift */,
+				3DAD6FF96D8C56B8F39F760B /* DateTimePickerViewController.swift */,
+				CE1A55F6EB7F93ADF175693D /* FilePicker.swift */,
+				A2C3E267E96EC9226C1BBE66 /* FilePickerAcceptedTypes.swift */,
+				6ECCFE424C98E43F9345C942 /* FilePickerDelegateCallbacks.swift */,
+				A25153E698F122E8FDDD5A37 /* FilePickerDocumentPicker.swift */,
+				82A4B0B790329CBE5A482351 /* FilePickerMediaPicker.swift */,
+				10707EE09EB69CD0A3EDE89B /* FilePickerMenu.swift */,
+				3C5597E193CAD282551A5537 /* FilePickerMenuAnchorButton.swift */,
+				6CCD9E4186F9C3EE4A58AE47 /* FilePickerStaging.swift */,
+				7C8B7C288920DBEF623DA596 /* GeckoPromptSupport.swift */,
+				F3BD5CD5B40E87BB1601E538 /* GeckoWebViewPromptHandler.swift */,
+				8393BC0995CBB4305A85855B /* MultiSelectViewController.swift */,
+				7B97742C780087064E674DE9 /* PermissionPromptPresenter.swift */,
+				A32FAC2B03A00E744D475CC9 /* PromptAlertController.swift */,
+				6F5FCFC72C0F2AF27A03BDC7 /* PromptPresenter.swift */,
+				CDCE9E551E21EB9B385E8881 /* SelectPicker.swift */,
+				B28DA50270A57C28052DF724 /* SelectPickerMenuAnchorButton.swift */,
+				0ACAE0579D81DB046C43AC83 /* AddWebAppViewController.swift */,
+				68AF92DF3DBD7C2D3BFF1A63 /* WebApp.swift */,
+				8B4630F5200B84CE39BD1353 /* WebAppInstaller.swift */,
+				EFB9DD81DCD1309A4F444407 /* WebAppMetadata.swift */,
+				56DB507D0D76C2BD886B36C0 /* WebAppPresenter.swift */,
+				EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21422,6 +21500,32 @@
 				9E3FBBC1B886CFD9F6A1E6D4 /* GeckoWebView.swift in Sources */,
 				FD1B32AE7F91AFB6E8FA8036 /* BrowserViewController+Gecko.swift in Sources */,
 				967FEBADAFC8F56543C41579 /* GeckoWebsiteMode.swift in Sources */,
+				7F194DF53554A65178162D3B /* ColorPicker.swift in Sources */,
+				FDCFEDF0F933B77C975A8C2E /* ContentPermissionPresentation.swift in Sources */,
+				2AFF6B3F5967167C54C89240 /* DateTimePicker.swift in Sources */,
+				60B6E2D38F130E2989B70106 /* DateTimePickerViewController.swift in Sources */,
+				889643739DCEFB05CF778C40 /* FilePicker.swift in Sources */,
+				160C756AF6131C67A808252B /* FilePickerAcceptedTypes.swift in Sources */,
+				CD8DA3B343BD51417AF5220C /* FilePickerDelegateCallbacks.swift in Sources */,
+				4231EBB731B6FB656879A33B /* FilePickerDocumentPicker.swift in Sources */,
+				5A66EFB88909DCDC4897EB80 /* FilePickerMediaPicker.swift in Sources */,
+				B6F3AE43204E841DEA3F522E /* FilePickerMenu.swift in Sources */,
+				FDFE00819E99A89900BA3D94 /* FilePickerMenuAnchorButton.swift in Sources */,
+				E9CBCB3B3B137B48BC5C121C /* FilePickerStaging.swift in Sources */,
+				077E42D31712752CB88D3FDC /* GeckoPromptSupport.swift in Sources */,
+				D7948750BF9A5A416A0131E3 /* GeckoWebViewPromptHandler.swift in Sources */,
+				D57511A3A4CA3FC0E9C179D7 /* MultiSelectViewController.swift in Sources */,
+				5EDBE616A797CAFB18DD76EE /* PermissionPromptPresenter.swift in Sources */,
+				9F1BF570358FF3D54E2CCA6B /* PromptAlertController.swift in Sources */,
+				2DA9525EFD0EE775B391D851 /* PromptPresenter.swift in Sources */,
+				44A5A7821EFE493E4FF6FE0C /* SelectPicker.swift in Sources */,
+				A4F409A76E800AA3A25CDCD4 /* SelectPickerMenuAnchorButton.swift in Sources */,
+				A93760C3F8E2BE6F4CA5ED7B /* AddWebAppViewController.swift in Sources */,
+				0D29E877C0D374A302C20715 /* WebApp.swift in Sources */,
+				9EE92DA10DFCFCE5D8667454 /* WebAppInstaller.swift in Sources */,
+				D1D8EDC781FE60EB41D2C0FA /* WebAppMetadata.swift in Sources */,
+				91AC51391E1942345F890D9C /* WebAppPresenter.swift in Sources */,
+				81323D8B572FF0E19C207187 /* WebAppViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -5,6 +5,7 @@
 import Common
 import Shared
 import WebKit
+import GeckoView
 
 protocol DownloadDelegate: AnyObject {
     @MainActor
@@ -259,6 +260,106 @@ class BlobDownload: Download {
                 self.delegate?.download(self, didFinishDownloadingTo: destination)
             } catch let error {
                 self.delegate?.download(self, didCompleteWithError: error)
+            }
+        }
+    }
+}
+
+/// A download Gecko already started: its body arrives as a stream from the
+/// content process, so cookies and the page's session apply.
+final class GeckoDownload: Download, @unchecked Sendable {
+    let response: WebResponse
+    private let queue = DispatchQueue(label: "org.firegecko.download")
+    private var isCancelled = false
+    private var started = false
+
+    init(originWindow: WindowUUID, response: WebResponse) {
+        self.response = response
+        super.init(originWindow: originWindow)
+        self.filename = Download.stripUnicode(fromFilename: GeckoDownload.filename(for: response))
+        if let type = response.header("Content-Type")?.split(separator: ";").first {
+            self.mimeType = type.trimmingCharacters(in: .whitespaces)
+        }
+        if let length = response.header("Content-Length").flatMap({ Int64($0) }), length > 0 {
+            self.totalBytesExpected = length
+        }
+        self.hasContentEncoding = !(response.header("Content-Encoding") ?? "").isEmpty
+    }
+
+    static func filename(for response: WebResponse) -> String {
+        if let disposition = response.header("Content-Disposition") {
+            for part in disposition.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+                if part.lowercased().hasPrefix("filename*=") {
+                    let value = String(part.dropFirst("filename*=".count))
+                    let encoded = value.components(separatedBy: "''").last ?? value
+                    if let decoded = encoded.removingPercentEncoding, !decoded.isEmpty { return decoded }
+                }
+            }
+            for part in disposition.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+                if part.lowercased().hasPrefix("filename=") {
+                    let value = part.dropFirst("filename=".count).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+                    if !value.isEmpty { return value }
+                }
+            }
+        }
+        if let url = URL(string: response.uri), !url.lastPathComponent.isEmpty, url.lastPathComponent != "/" {
+            return url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent
+        }
+        return "download"
+    }
+
+    override func cancel() {
+        isCancelled = true
+    }
+
+    override func resume() {
+        guard !started else { return }
+        started = true
+        guard let body = response.body else {
+            delegate?.download(self, didCompleteWithError: URLError(.zeroByteResource))
+            return
+        }
+        nonisolated(unsafe) let stream = body
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        queue.async { [self] in
+            var failure: Error?
+            FileManager.default.createFile(atPath: temporary.path, contents: nil)
+            if let handle = try? FileHandle(forWritingTo: temporary) {
+                stream.open()
+                var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+                while !isCancelled {
+                    let count = stream.read(&buffer, maxLength: buffer.count)
+                    if count < 0 { failure = stream.streamError ?? URLError(.networkConnectionLost); break }
+                    if count == 0 { break }
+                    handle.write(Data(buffer[0..<count]))
+                    let written = Int64(count)
+                    Task { @MainActor in
+                        self.bytesDownloaded += written
+                        self.delegate?.download(self, didDownloadBytes: written)
+                    }
+                }
+                stream.close()
+                try? handle.close()
+            } else {
+                failure = URLError(.cannotCreateFile)
+            }
+            if isCancelled { failure = URLError(.cancelled) }
+            Task { @MainActor in
+                if let failure {
+                    try? FileManager.default.removeItem(at: temporary)
+                    self.delegate?.download(self, didCompleteWithError: failure)
+                    return
+                }
+                do {
+                    let destination = try self.uniqueDownloadPathForFilename(self.filename)
+                    try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                                                            withIntermediateDirectories: true)
+                    try FileManager.default.moveItem(at: temporary, to: destination)
+                    self.isComplete = true
+                    self.delegate?.download(self, didFinishDownloadingTo: destination)
+                } catch {
+                    self.delegate?.download(self, didCompleteWithError: error)
+                }
             }
         }
     }

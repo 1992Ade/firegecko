@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
+import Common
 import GeckoView
 import Shared
 import UIKit
@@ -119,5 +120,41 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
         alert.popoverPresentationController?.sourceView = webView
         alert.popoverPresentationController?.sourceRect = CGRect(origin: point, size: .zero)
         present(alert, animated: true)
+    }
+
+    func geckoWebView(_ webView: GeckoWebView, didReceiveDownload response: WebResponse) {
+        guard tabManager[webView] != nil else { return }
+        let download = GeckoDownload(originWindow: windowUUID, response: response)
+        if response.skipConfirmation {
+            downloadQueue.enqueue(download)
+            return
+        }
+
+        let host = URL(string: response.uri)?.host ?? ""
+        var detail = host
+        if let size = download.totalBytesExpected {
+            detail = "\(ByteCountFormatter.string(fromByteCount: size, countStyle: .file)) — \(host)"
+        }
+        let filenameItem = SingleActionViewModel(title: download.filename,
+                                                 text: detail,
+                                                 iconString: "file",
+                                                 iconAlignment: .right,
+                                                 bold: true,
+                                                 customRender: { label, _ in
+            label.numberOfLines = 2
+            label.font = FXFontStyles.Bold.body.scaledFont()
+            label.lineBreakMode = .byCharWrapping
+        }, customHeight: { _ in
+            return 80
+        })
+        let downloadItem = SingleActionViewModel(title: .OpenInDownloadHelperAlertDownloadNow,
+                                                 iconString: StandardImageIdentifiers.Large.download) { [weak self] _ in
+            self?.downloadQueue.enqueue(download)
+        }
+        let viewModel = PhotonActionSheetViewModel(actions: [[filenameItem.items], [downloadItem.items]],
+                                                   closeButtonTitle: .CancelString,
+                                                   title: download.filename,
+                                                   modalStyle: .overCurrentContext)
+        presentSheetWith(viewModel: viewModel, from: addressToolbarContainer)
     }
 }

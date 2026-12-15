@@ -59,6 +59,14 @@ SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
 chmod 0755 "$APP/ts_ptrace_jit"
 ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/ts_ptrace_jit"
 
+# Launcher copied into each web app's home screen app (app/GeckoEngine/WebApps).
+mkdir -p "$APP/WebAppStub"
+"$(xcrun --sdk iphoneos --find clang)" -arch arm64 -isysroot "$SDK_PATH" -miphoneos-version-min=15.0 -Os -fobjc-arc \
+	-framework UIKit -framework Foundation \
+	"$ROOT_DIR/tools/firegecko/webapp-stub/main.m" -o "$APP/WebAppStub/WebApp"
+chmod 0755 "$APP/WebAppStub/WebApp"
+ldid -S "$APP/WebAppStub/WebApp"
+
 # Re-sign everything stripping touched, then the helper and the app with their entitlements.
 find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' \) -exec ldid -S {} \;
 for framework in "$APP/Frameworks/"*.framework; do

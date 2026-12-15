@@ -1146,7 +1146,7 @@ extension BrowserViewController: WKNavigationDelegate {
         }
     }
 
-    private func presentSheetWith(viewModel: PhotonActionSheetViewModel, from view: UIView) {
+    func presentSheetWith(viewModel: PhotonActionSheetViewModel, from view: UIView) {
         guard let uuid = view.currentWindowUUID else { return }
 
         let sheet = PhotonActionSheet(viewModel: viewModel, windowUUID: uuid)
