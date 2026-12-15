@@ -11,7 +11,7 @@ Each item says whether it has been checked on a device yet.
 ## Page loads
 
 ### Show progress as soon as a load starts
-*Checked: not yet (in the next FireGecko build).*
+*Checked: yes (iPhone SE, iOS 15).*
 
 Gecko keeps painting the previous page until it can paint the new one, and the
 progress UI only moved once `onPageStart` / `onProgressChange` arrived. On a slow
@@ -25,7 +25,8 @@ a top-level navigation is allowed. Gecko's own progress events then take over.
 Where: `beginLoading()` in `app/GeckoEngine/GeckoWebView.swift`.
 
 ### Apply the user agent before the request, not after the page starts
-*Checked: not yet (in the next FireGecko build).*
+*Checked: yes (iPhone SE, iOS 15): sites now consistently get their mobile or
+desktop page, and the tester reports that the lag when opening pages is gone.*
 
 Reynard picks the website mode (user agent, viewport) per site. When the host
 changes and the settings differ, `TabSessionHandler.onPageStart` calls
