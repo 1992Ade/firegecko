@@ -26,6 +26,18 @@ On iOS 15.0 – 17.0, install TrollStore natively (for example with [TrollInstal
 > [!NOTE]
 > On a jailbroken device, disable tweak injection for the browser and its extensions using tools such as [Choicy](https://github.com/opa334/Choicy).
 
+## Web apps
+
+In a page, open **Share → Add to Home Screen**. FireGecko takes the name and
+icon the way Safari does (the site's web app manifest, then its
+`apple-touch-icon`, then its favicon, then a letter), and TrollStore installs a
+small launcher app with that icon on the Home Screen. No respring is needed.
+
+A web app opens full screen, in the `standalone` display mode, and comes back
+to the page you left. It runs in its own Gecko session context: its cookies,
+storage, sign-ins and history are separate from the browser's and from other
+web apps'.
+
 ## Building
 
 > [!WARNING]

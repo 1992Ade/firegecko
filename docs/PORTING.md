@@ -69,13 +69,29 @@ so most call sites do not change:
 Order: `TabWebView` + `Tab` → `TabManagerImplementation` → `BrowserViewController`
 (+WebViewDelegates) → `BrowserCoordinator` → the rest, feature by feature.
 
+## Prompts, permissions, downloads, web apps
+
+- Page prompts and pickers (alert, confirm, prompt, `<select>`, file upload,
+  color, date and time, HTTP auth, Web Share) come from Reynard's UI, copied to
+  `app/GeckoEngine/Prompts/` and driven by `GeckoWebViewPromptHandler`.
+- Site permissions: camera and microphone (with the iOS permission request),
+  location, notifications, persistent storage, DRM. Media decisions are kept for
+  the app session; the others are stored by Gecko's permission manager.
+- Downloads: `GeckoDownload` (in `Download.swift`) streams the response Gecko
+  hands over (`onExternalResponse`) into Firefox's download queue, toast and
+  Downloads panel.
+- Web apps (`app/GeckoEngine/WebApps/`): share sheet entry → metadata
+  (manifest, `apple-touch-icon`, favicon, letter) → a launcher app per web app,
+  built from `tools/firegecko/webapp-stub/` and served on 127.0.0.1 for
+  `apple-magnifier://install?url=` → `firegecko-webapp://open?id=` shows the
+  site full screen in a window above the browser, in its own session context,
+  with the `standalone` display mode. If TrollStore is not there, the package
+  can be shared to it.
+
 ## Later (same branch, before merging to main)
 
-- GeckoView: login storage / autocomplete delegate, autofill delegate, typed
-  web app manifest.
+- Web apps: a list in Settings to rename, clear data and remove.
+- GeckoView: login storage / autocomplete delegate, autofill delegate.
 - Branding: FireGecko, `com.1992ade.firegecko`, no Mozilla services; README
   TrollStore-only.
-- Web apps: per-app mini apps installed through TrollStore
-  (`apple-magnifier://install?url=`), icon/name like Safari, isolated context,
-  fallback web clip + respring notice.
 - PGO for Gecko in CI.
