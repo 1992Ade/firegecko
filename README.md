@@ -8,6 +8,8 @@ FireGecko is a **Gecko-based** web browser for iOS: the interface of [Firefox fo
 
 FireGecko would not exist without [**Reynard Browser**](https://github.com/minh-ton/reynard-browser) by **Minh Ton**. Reynard's work is the foundation of this browser: running Gecko on iOS without BrowserEngineKit (the engine patches, content and GPU processes as app extensions, Metal rendering, memory handling), the GeckoView Swift layer, the build system and the TrollStore JIT support all come from Reynard. FireGecko builds the Firefox interface and web apps on top of it. Huge thanks, Minh, for making this possible. ❤️
 
+What we changed in the engine side along the way is listed in [docs/NOTES-FOR-REYNARD.md](docs/NOTES-FOR-REYNARD.md), in case it is useful upstream.
+
 FireGecko is an independent project. It is not affiliated with or endorsed by Mozilla or by Reynard; please report FireGecko issues here, not to them.
 
 ## Installation

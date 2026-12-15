@@ -18,7 +18,12 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
     func geckoWebView(_ webView: GeckoWebView, decidePolicyFor url: URL, isUserGesture: Bool,
                       opensNewWindow: Bool) async -> Bool {
         let scheme = url.scheme?.lowercased() ?? ""
-        if Self.geckoSchemes.contains(scheme) { return true }
+        if Self.geckoSchemes.contains(scheme) {
+            if !opensNewWindow, scheme == "http" || scheme == "https", let tab = tabManager[webView] {
+                tab.changedUserAgent = Tab.ChangeUserAgent.contains(url: url, isPrivate: tab.isPrivate)
+            }
+            return true
+        }
 
         guard let tab = tabManager[webView] else { return false }
         switch scheme {

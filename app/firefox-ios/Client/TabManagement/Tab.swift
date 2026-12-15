@@ -421,6 +421,7 @@ class Tab: NSObject,
     /// Whether or not the desktop site was requested with the last request, reload or navigation.
     var changedUserAgent = false {
         didSet {
+            webView?.prefersDesktopSite = changedUserAgent
             if changedUserAgent != oldValue {
                 TabEvent.post(.didToggleDesktopMode, for: self)
             }
@@ -552,6 +553,7 @@ class Tab: NSObject,
         webView.geckoNavigationDelegate = navigationDelegate as? GeckoWebViewNavigationDelegate
         webView.accessibilityLabel = .WebViewAccessibilityLabel
         webView.allowsBackForwardNavigationGestures = true
+        webView.prefersDesktopSite = changedUserAgent
         webView.allowsLinkPreview = true
 
         // Allow Safari Web Inspector (requires toggle in Settings > Safari > Advanced).

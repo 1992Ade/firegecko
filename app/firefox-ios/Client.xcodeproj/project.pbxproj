@@ -2486,6 +2486,7 @@
 		999AE1C435374569A83DAA61 /* GeckoView.framework in Copy Frameworks */ = {isa = PBXBuildFile; fileRef = 17F66F161598CAD656AB1F7B /* GeckoView.framework */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9E3FBBC1B886CFD9F6A1E6D4 /* GeckoWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44CD06426905D6F4CA64581 /* GeckoWebView.swift */; };
 		FD1B32AE7F91AFB6E8FA8036 /* BrowserViewController+Gecko.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */; };
+		967FEBADAFC8F56543C41579 /* GeckoWebsiteMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A36B991C00B66C8723BB64 /* GeckoWebsiteMode.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12729,6 +12730,7 @@
 		17F66F161598CAD656AB1F7B /* GeckoView.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GeckoView.framework; path = "../../build/gecko-frameworks/GeckoView.framework"; sourceTree = SOURCE_ROOT; };
 		B44CD06426905D6F4CA64581 /* GeckoWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeckoWebView.swift; path = ../GeckoEngine/GeckoWebView.swift; sourceTree = SOURCE_ROOT; };
 		E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BrowserViewController+Gecko.swift"; path = "../GeckoEngine/BrowserViewController+Gecko.swift"; sourceTree = SOURCE_ROOT; };
+		D5A36B991C00B66C8723BB64 /* GeckoWebsiteMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoWebsiteMode.swift"; path = "../GeckoEngine/GeckoWebsiteMode.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18362,6 +18364,7 @@
 				17F66F161598CAD656AB1F7B /* GeckoView.framework */,
 				B44CD06426905D6F4CA64581 /* GeckoWebView.swift */,
 				E5A96AD491763FD654672E8D /* BrowserViewController+Gecko.swift */,
+				D5A36B991C00B66C8723BB64 /* GeckoWebsiteMode.swift */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21418,6 +21421,7 @@
 				F30B23E2261D6DC92F313670 /* GeckoStartup.swift in Sources */,
 				9E3FBBC1B886CFD9F6A1E6D4 /* GeckoWebView.swift in Sources */,
 				FD1B32AE7F91AFB6E8FA8036 /* BrowserViewController+Gecko.swift in Sources */,
+				967FEBADAFC8F56543C41579 /* GeckoWebsiteMode.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

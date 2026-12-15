@@ -96,7 +96,13 @@ class GeckoWebView: UIView {
     let scrollView = UIScrollView()
 
     var customUserAgent: String?
-    var allowsBackForwardNavigationGestures = false
+    var allowsBackForwardNavigationGestures = false {
+        didSet { updateNavigationGestures() }
+    }
+    /// Desktop site requested for this tab; applied on the next load.
+    var prefersDesktopSite = false
+    private var navigationGestures: [UIScreenEdgePanGestureRecognizer] = []
+    private lazy var swipeIndicator = GeckoSwipeIndicator()
     var allowsLinkPreview = true
     var isInspectable = false
     var isFindInteractionEnabled = false
@@ -175,6 +181,7 @@ class GeckoWebView: UIView {
         guard let url = request.url else { return nil }
         openSessionIfNeeded()
         beginLoading()
+        applyWebsiteMode(for: url)
         let bypass = request.cachePolicy == .reloadIgnoringLocalAndRemoteCacheData
         geckoSession.load(url.absoluteString, flags: bypass ? GeckoSessionLoadFlags.bypassCache : GeckoSessionLoadFlags.none)
         return GeckoNavigation()
@@ -195,6 +202,7 @@ class GeckoWebView: UIView {
     @discardableResult
     func reload() -> GeckoNavigation? {
         beginLoading()
+        applyWebsiteMode(for: url)
         geckoSession.reload()
         return GeckoNavigation()
     }
@@ -202,6 +210,7 @@ class GeckoWebView: UIView {
     @discardableResult
     func reloadFromOrigin() -> GeckoNavigation? {
         beginLoading()
+        applyWebsiteMode(for: url)
         geckoSession.reload(flags: GeckoSessionLoadFlags.bypassCache)
         return GeckoNavigation()
     }
@@ -230,6 +239,55 @@ class GeckoWebView: UIView {
     func go(to item: GeckoBackForwardItem) -> GeckoNavigation? {
         geckoSession.goToHistoryIndex(item.index)
         return GeckoNavigation()
+    }
+
+    private func applyWebsiteMode(for url: URL?) {
+        guard let url, ["http", "https", "moz-extension"].contains(url.scheme?.lowercased() ?? "") else { return }
+        let mode = GeckoWebsiteMode.setting(for: url, desktop: prefersDesktopSite)
+        let current = geckoSession.settings
+        guard current.websiteMode != mode else { return }
+        geckoSession.updateSettings(GeckoSessionSettings(
+            websiteMode: mode,
+            pageZoom: current.pageZoom,
+            language: current.language,
+            contextId: current.contextId,
+            displayMode: current.displayMode
+        ))
+    }
+
+    // MARK: - Back/forward swipe
+
+    private func updateNavigationGestures() {
+        navigationGestures.forEach(removeGestureRecognizer)
+        navigationGestures = []
+        guard allowsBackForwardNavigationGestures else { return }
+        for edge in [UIRectEdge.left, .right] {
+            let gesture = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleEdgeSwipe(_:)))
+            gesture.edges = edge
+            addGestureRecognizer(gesture)
+            navigationGestures.append(gesture)
+        }
+    }
+
+    @objc private func handleEdgeSwipe(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        let isBack = gesture.edges == .left
+        guard isBack ? canGoBack : canGoForward else { return }
+        let distance = abs(gesture.translation(in: self).x)
+        let threshold = min(bounds.width * 0.3, 120)
+        switch gesture.state {
+        case .began:
+            swipeIndicator.attach(to: self, isBack: isBack)
+        case .changed:
+            swipeIndicator.update(progress: distance / threshold)
+        case .ended:
+            let velocity = abs(gesture.velocity(in: self).x)
+            if distance >= threshold || (distance > threshold / 3 && velocity > 800) {
+                _ = isBack ? goBack() : goForward()
+            }
+            swipeIndicator.finish()
+        default:
+            swipeIndicator.finish()
+        }
     }
 
     func setPageZoom(_ scale: CGFloat) {
@@ -385,7 +443,12 @@ class GeckoWebView: UIView {
         let allowed = await delegate.geckoWebView(
             self, decidePolicyFor: url, isUserGesture: request.hasUserGesture, opensNewWindow: request.target != .current
         )
-        if allowed, request.target == .current { beginLoading() }
+        if allowed, request.target == .current {
+            beginLoading()
+            // Updated before the load is allowed, so the request already carries
+            // the right user agent (no second load once the page has started).
+            applyWebsiteMode(for: url)
+        }
         return allowed ? .allow : .deny
     }
 
@@ -493,5 +556,50 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
 
     func onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
         onMain { $0.onScroll(x: scrollX, y: scrollY) }
+    }
+}
+
+/// Arrow that slides in from the screen edge while swiping back or forward.
+private final class GeckoSwipeIndicator: UIImageView {
+    private var isBack = true
+    private var didReachThreshold = false
+    private let feedback = UIImpactFeedbackGenerator(style: .light)
+
+    init() {
+        let config = UIImage.SymbolConfiguration(pointSize: 34, weight: .semibold)
+        super.init(image: UIImage(systemName: "chevron.backward.circle.fill", withConfiguration: config))
+        tintColor = .label
+        alpha = 0
+        isUserInteractionEnabled = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func attach(to view: UIView, isBack: Bool) {
+        self.isBack = isBack
+        didReachThreshold = false
+        transform = isBack ? .identity : CGAffineTransform(scaleX: -1, y: 1)
+        sizeToFit()
+        view.addSubview(self)
+        center = CGPoint(x: isBack ? -bounds.width / 2 : view.bounds.width + bounds.width / 2, y: view.bounds.midY)
+        feedback.prepare()
+    }
+
+    func update(progress: CGFloat) {
+        guard let view = superview else { return }
+        let clamped = min(max(progress, 0), 1)
+        let offset = (bounds.width + 16) * clamped
+        center.x = isBack ? -bounds.width / 2 + offset : view.bounds.width + bounds.width / 2 - offset
+        alpha = 0.3 + 0.7 * clamped
+        if clamped >= 1, !didReachThreshold {
+            didReachThreshold = true
+            feedback.impactOccurred()
+        } else if clamped < 1 {
+            didReachThreshold = false
+        }
+    }
+
+    func finish() {
+        UIView.animate(withDuration: 0.2, animations: { self.alpha = 0 }, completion: { _ in self.removeFromSuperview() })
     }
 }
