@@ -41,7 +41,7 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
     private let pageURL: URL
     private let pageTitle: String?
     private let manifest: [String: Any]?
-    private let onFinish: () -> Void
+    private let onFinish: @MainActor () -> Void
     private var metadata: WebAppMetadata?
 
     private let iconView = UIImageView()
@@ -50,7 +50,7 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
     private let noteLabel = UILabel()
     private let spinner = UIActivityIndicatorView(style: .large)
 
-    init(pageURL: URL, pageTitle: String?, manifest: [String: Any]?, onFinish: @escaping () -> Void) {
+    init(pageURL: URL, pageTitle: String?, manifest: [String: Any]?, onFinish: @escaping @MainActor () -> Void) {
         self.pageURL = pageURL
         self.pageTitle = pageTitle
         self.manifest = manifest

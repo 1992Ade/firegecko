@@ -344,8 +344,9 @@ final class GeckoDownload: Download, @unchecked Sendable {
                 failure = URLError(.cannotCreateFile)
             }
             if isCancelled { failure = URLError(.cancelled) }
+            let outcome = failure
             Task { @MainActor in
-                if let failure {
+                if let failure = outcome {
                     try? FileManager.default.removeItem(at: temporary)
                     self.delegate?.download(self, didCompleteWithError: failure)
                     return
