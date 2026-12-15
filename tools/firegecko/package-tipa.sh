@@ -74,6 +74,19 @@ echo "Largest items in $APP_NAME_OUT:"
 du -sh "$APP"
 find "$APP" -type f -size +5M -exec du -h {} + | sort -rh | head -n 20
 
+echo "Largest images in Assets.car:"
+xcrun --sdk iphoneos assetutil --info "$APP/Assets.car" 2>/dev/null | python3 -c '
+import json, sys, collections
+items = json.load(sys.stdin)[1:]
+by_name = collections.Counter()
+for item in items:
+    by_name[item.get("Name", "?")] += item.get("SizeOnDisk", 0)
+total = sum(by_name.values())
+print(f"  total {total / 1048576:.0f} MB in {len(items)} renditions")
+for name, size in by_name.most_common(25):
+    print(f"  {size / 1048576:7.1f} MB  {name}")
+' || true
+
 cd "$WORK_DIR"
 zip -qr "$OUTPUT" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
 du -h "$OUTPUT"

@@ -164,10 +164,17 @@ class GeckoWebView: UIView {
 
     // MARK: - Navigation
 
+    /// Immediate feedback (progress bar) while Gecko starts the load.
+    private func beginLoading() {
+        if !isLoading { isLoading = true }
+        if estimatedProgress >= 1 || estimatedProgress == 0 { estimatedProgress = 0.05 }
+    }
+
     @discardableResult
     func load(_ request: URLRequest) -> GeckoNavigation? {
         guard let url = request.url else { return nil }
         openSessionIfNeeded()
+        beginLoading()
         let bypass = request.cachePolicy == .reloadIgnoringLocalAndRemoteCacheData
         geckoSession.load(url.absoluteString, flags: bypass ? GeckoSessionLoadFlags.bypassCache : GeckoSessionLoadFlags.none)
         return GeckoNavigation()
@@ -187,12 +194,14 @@ class GeckoWebView: UIView {
 
     @discardableResult
     func reload() -> GeckoNavigation? {
+        beginLoading()
         geckoSession.reload()
         return GeckoNavigation()
     }
 
     @discardableResult
     func reloadFromOrigin() -> GeckoNavigation? {
+        beginLoading()
         geckoSession.reload(flags: GeckoSessionLoadFlags.bypassCache)
         return GeckoNavigation()
     }
@@ -204,6 +213,7 @@ class GeckoWebView: UIView {
     @discardableResult
     func goBack() -> GeckoNavigation? {
         guard canGoBack else { return nil }
+        beginLoading()
         geckoSession.goBack()
         return GeckoNavigation()
     }
@@ -211,6 +221,7 @@ class GeckoWebView: UIView {
     @discardableResult
     func goForward() -> GeckoNavigation? {
         guard canGoForward else { return nil }
+        beginLoading()
         geckoSession.goForward()
         return GeckoNavigation()
     }
@@ -374,6 +385,7 @@ class GeckoWebView: UIView {
         let allowed = await delegate.geckoWebView(
             self, decidePolicyFor: url, isUserGesture: request.hasUserGesture, opensNewWindow: request.target != .current
         )
+        if allowed, request.target == .current { beginLoading() }
         return allowed ? .allow : .deny
     }
 
