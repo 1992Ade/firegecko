@@ -416,12 +416,14 @@ final class PromptPresenter: PromptPresenting {
             return nil
         }
         
-        _ = window
-        // Gecko gives the element's rect relative to its own view. Reynard's
-        // view fills the screen, so converting from screen coordinates was the
-        // same; under Firefox's address bar it moved the anchor up by the
-        // toolbar height.
-        return (geckoView, rect)
+        // Gecko's screen rect does not match where its view sits under Firefox's
+        // toolbars, so anchor at the touch that opened the prompt when there is one.
+        var container = geckoView.superview
+        while let view = container, !(view is GeckoWebView) { container = view.superview }
+        if let webView = container as? GeckoWebView, let touch = webView.recentTouch(in: geckoView) {
+            return (geckoView, CGRect(x: touch.x - 22, y: touch.y - 22, width: 44, height: 44))
+        }
+        return (geckoView, geckoView.convert(rect, from: window.screen.coordinateSpace))
     }
     
     // MARK: - Helpers

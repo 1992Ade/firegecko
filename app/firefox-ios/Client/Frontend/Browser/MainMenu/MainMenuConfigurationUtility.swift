@@ -82,14 +82,13 @@ struct MainMenuConfigurationUtility: Equatable, FeatureFlaggable {
 
         if tabInfo.isHomepage {
             menuSections.append(getHorizontalTabsSection(with: uuid, tabInfo: tabInfo))
-            menuSections.append(getAccountSection(with: uuid, tabInfo: tabInfo, profileImage: profileImage))
         } else {
             menuSections.append(
                 getSiteSection(with: uuid, tabInfo: tabInfo, isExpanded: isExpanded, localeProvider: localeProvider)
             )
             menuSections.append(getHorizontalTabsSection(with: uuid, tabInfo: tabInfo))
-            menuSections.append(getAccountSection(with: uuid, tabInfo: tabInfo, profileImage: profileImage))
         }
+        // FireGecko has no Mozilla account: the account section is not shown.
 
         return menuSections
     }

@@ -326,7 +326,6 @@ class AppSettingsTableViewController: SettingsTableViewController,
         setupDataSettings()
         var settings = [SettingSection]()
         settings += getDefaultBrowserSetting()
-        settings += getAccountSetting()
         settings += getGeneralSettings()
         settings += getPrivacySettings()
         settings += getSupportSettings()

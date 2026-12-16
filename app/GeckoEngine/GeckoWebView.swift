@@ -171,6 +171,21 @@ class GeckoWebView: UIView {
         geckoView.session = geckoSession
     }
 
+    /// Where the user last touched the page, for anchoring pickers and menus
+    /// next to the element they tapped.
+    private(set) var lastTouch: (point: CGPoint, time: Date)?
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if event?.type == .touches { lastTouch = (point, Date()) }
+        return super.hitTest(point, with: event)
+    }
+
+    /// The last touch in `view`'s coordinates, if it happened in the last seconds.
+    func recentTouch(in view: UIView, within seconds: TimeInterval = 3) -> CGPoint? {
+        guard let lastTouch, Date().timeIntervalSince(lastTouch.time) < seconds else { return nil }
+        return convert(lastTouch.point, to: view)
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
         openSessionIfNeeded()
@@ -467,6 +482,9 @@ class GeckoWebView: UIView {
               let child = geckoNavigationDelegate?.geckoWebView(self, createWebViewFor: url, background: target == .background)
         else { return nil }
         child.pendingWindowId = windowId
+        // The opener waits for the new window: open it now, not when its tab
+        // is first shown (sign-in pop-ups stayed blank).
+        child.openSessionIfNeeded()
         return child.geckoSession
     }
 
@@ -514,6 +532,15 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
     }
 
     func onLoadRequest(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
+        guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
+        return await owner.decidePolicy(for: request)
+    }
+
+    /// Reynard's engine reports links to other apps (tg://, intent://…) here,
+    /// before Gecko tries to load them, instead of in onLoadRequest.
+    func onPreNavigation(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
+        let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
+        guard scheme != "http", scheme != "https" else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
         return await owner.decidePolicy(for: request)
     }

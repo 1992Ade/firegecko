@@ -18,6 +18,7 @@ final class WebAppPresenter {
     private var controllers: [String: WebAppViewController] = [:]
     private var lastOpen = Date.distantPast
     private var lockedWhileShowing = false
+    private var wentToBackground = false
     private init() {
         CFNotificationCenterAddObserver(
             CFNotificationCenterGetDarwinNotifyCenter(),
@@ -50,8 +51,15 @@ final class WebAppPresenter {
         return true
     }
 
+    func sceneDidEnterBackground() {
+        if isShowing { wentToBackground = true }
+    }
+
+    /// Only a return from the background counts: Face ID, the password AutoFill
+    /// sheet, Control Center or a call make the app inactive without leaving it.
     func sceneDidBecomeActive() {
-        guard isShowing else { return }
+        guard isShowing, wentToBackground else { return }
+        wentToBackground = false
         Task { @MainActor [self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
             defer { lockedWhileShowing = false }
