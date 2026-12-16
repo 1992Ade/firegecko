@@ -20,9 +20,8 @@ protocol IntroScreenManagerProtocol {
 struct IntroScreenManager: FeatureFlaggable, IntroScreenManagerProtocol {
     var prefs: Prefs
 
-    /// FireGecko has no first-run tour (Firefox's shows its own branding).
     var shouldShowIntroScreen: Bool {
-        false
+        prefs.intForKey(PrefsKeys.IntroSeen) == nil
     }
 
     func didSeeIntroScreen() {
