@@ -14,16 +14,17 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   gecko-key:
     name: Look up cached Gecko
-    # Any macOS image works for the lookup (same cache path); xcode-27 runners
-    # are sometimes not available for a while.
-    runs-on: macos-26
+    # A Linux runner is enough to ask the cache API; macOS runners are often
+    # busy for a long time.
+    runs-on: ubuntu-latest
     outputs:
       key: ${{ steps.key.outputs.key }}
-      hit: ${{ steps.lookup.outputs.cache-hit }}
+      hit: ${{ steps.lookup.outputs.hit }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -37,13 +38,17 @@ jobs:
         id: key
         run: echo "key=gecko-dist-${{ hashFiles('engine/release.txt', 'patches/**', 'tools/development/build-gecko.sh', 'tools/development/apply-patches.sh', 'tools/development/update-gecko.sh', '.github/workflows/build-gecko.yml', '.github/workflows/scripts/build_gecko.py') }}-standard" >> "$GITHUB_OUTPUT"
 
+      # A cache is usable from its own branch or the default branch.
       - name: Look up Gecko dist
         id: lookup
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/gecko-dist.tar
-          key: ${{ steps.key.outputs.key }}
-          lookup-only: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          count=$(gh api "repos/${{ github.repository }}/actions/caches?key=$KEY&per_page=100" \
+            --jq "[.actions_caches[] | select(.key == env.KEY and (.ref == \"${{ github.ref }}\" or .ref == \"refs/heads/${{ github.event.repository.default_branch }}\"))] | length")
+          echo "Matching caches: $count"
+          if [ "$count" -gt 0 ]; then echo "hit=true" >> "$GITHUB_OUTPUT"; else echo "hit=false" >> "$GITHUB_OUTPUT"; fi
 
   gecko-standard-1:
     name: Build Gecko (1/3)
