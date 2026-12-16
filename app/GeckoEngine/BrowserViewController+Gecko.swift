@@ -39,7 +39,8 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
                 // Sites send Android intent links because FireGecko presents itself
                 // as Firefox for Android: open the app if it is installed, else
                 // the fallback page.
-                let opened = await intent.appURL.map { await UIApplication.shared.open($0) } ?? false
+                var opened = false
+                if let appURL = intent.appURL { opened = await UIApplication.shared.open(appURL) }
                 if !opened, let fallback = intent.fallbackURL {
                     webView.load(URLRequest(url: fallback))
                 }

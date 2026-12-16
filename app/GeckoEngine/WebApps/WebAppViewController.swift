@@ -76,7 +76,8 @@ final class WebAppViewController: UIViewController, GeckoWebViewNavigationDelega
         if ["http", "https", "about", "data", "blob", "javascript"].contains(scheme) { return true }
         guard isUserGesture else { return false }
         if scheme == "intent", let intent = AndroidIntentURL(url) {
-            let opened = await intent.appURL.map { await UIApplication.shared.open($0) } ?? false
+            var opened = false
+            if let appURL = intent.appURL { opened = await UIApplication.shared.open(appURL) }
             if !opened, let fallback = intent.fallbackURL { webView.load(URLRequest(url: fallback)) }
         } else {
             _ = await UIApplication.shared.open(url)
