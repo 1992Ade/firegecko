@@ -2519,6 +2519,7 @@
 		3299C902BC42CEE651E4C65D /* FireGeckoOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD42413DC30480DE45994A5C /* FireGeckoOnboarding.swift */; };
 		7E32BD08DE8AC95799DE137F /* SavePageToFilesActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D4CC8182FBD6993903A711A /* SavePageToFilesActivity.swift */; };
 		F43BA83A64D71977CA53A727 /* GeckoWarmup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5BC0BC6B78B3E1F3A2EF6A /* GeckoWarmup.swift */; };
+		1C2F3BB0583DAFFD5ADC1A5B /* GeckoUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12795,6 +12796,7 @@
 		CD42413DC30480DE45994A5C /* FireGeckoOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FireGeckoOnboarding.swift"; path = "../GeckoEngine/Onboarding/FireGeckoOnboarding.swift"; sourceTree = SOURCE_ROOT; };
 		9D4CC8182FBD6993903A711A /* SavePageToFilesActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SavePageToFilesActivity.swift"; path = "../GeckoEngine/SavePageToFilesActivity.swift"; sourceTree = SOURCE_ROOT; };
 		FA5BC0BC6B78B3E1F3A2EF6A /* GeckoWarmup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoWarmup.swift"; path = "../GeckoEngine/GeckoWarmup.swift"; sourceTree = SOURCE_ROOT; };
+		9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "GeckoUtils.m"; path = "../GeckoEngine/Support/GeckoUtils.m"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18461,6 +18463,7 @@
 				CD42413DC30480DE45994A5C /* FireGeckoOnboarding.swift */,
 				9D4CC8182FBD6993903A711A /* SavePageToFilesActivity.swift */,
 				FA5BC0BC6B78B3E1F3A2EF6A /* GeckoWarmup.swift */,
+				9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21550,6 +21553,7 @@
 				3299C902BC42CEE651E4C65D /* FireGeckoOnboarding.swift in Sources */,
 				7E32BD08DE8AC95799DE137F /* SavePageToFilesActivity.swift in Sources */,
 				F43BA83A64D71977CA53A727 /* GeckoWarmup.swift in Sources */,
+				1C2F3BB0583DAFFD5ADC1A5B /* GeckoUtils.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

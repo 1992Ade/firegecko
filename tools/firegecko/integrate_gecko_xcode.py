@@ -51,11 +51,15 @@ def block_id(text, isa, name, within=None):
     return match.group(1)
 
 
+def file_type(name):
+    return "sourcecode.c.objc" if name.endswith(".m") else "sourcecode.swift"
+
+
 def swift_sources():
     found = []
     for directory, _, files in os.walk(SOURCES_DIR):
         for f in files:
-            if f.endswith(".swift"):
+            if f.endswith(".swift") or f.endswith(".m"):
                 found.append(os.path.relpath(os.path.join(directory, f), SOURCES_DIR))
     return sorted(found)
 
@@ -71,7 +75,7 @@ if oid("group") in text:
         if ref in text:
             continue
         text = insert_in_section(text, "PBXFileReference", [
-            f'\t\t{ref} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; '
+            f'\t\t{ref} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {file_type(name)}; '
             f'name = "{name}"; path = "../GeckoEngine/{rel}"; sourceTree = SOURCE_ROOT; }};\n'])
         text = insert_in_section(text, "PBXBuildFile", [
             f"\t\t{build} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref} /* {name} */; }};\n"])
@@ -105,7 +109,7 @@ for rel in swift_sources():
     name = os.path.basename(rel)
     ref, build = oid(f"ref:{rel}"), oid(f"build:{rel}")
     file_refs.append(
-        f'\t\t{ref} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; '
+        f'\t\t{ref} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {file_type(name)}; '
         f'name = "{name}"; path = "../GeckoEngine/{rel}"; sourceTree = SOURCE_ROOT; }};\n'
     )
     build_files.append(f"\t\t{build} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref} /* {name} */; }};\n")
