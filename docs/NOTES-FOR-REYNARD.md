@@ -189,14 +189,28 @@ We renamed it once while rebranding and got a blank page with no error. Reading
 the name from the main bundle's Info.plist (with the current name as default)
 would make forks less fragile.
 
-### Clearing data clears Gecko's data
-*Checked: yes.*
+### Clearing the browser's data without touching other session contexts
+*Checked: clearing yes; keeping web apps not yet (next FireGecko build).*
 
-Firefox's "Clear private data" only cleared WebKit's data store. FireGecko also
-calls `GeckoStorageController.clearData(flags:)` and
-`clearData(forSite:flags:)` for cookies, site storage, sign-in sessions and
-caches. Planned: keep web apps' session contexts when clearing the browser's
-data, which needs an origin-attributes pattern in the engine.
+Firefox's "Clear private data" only cleared WebKit's data store; FireGecko
+calls `GeckoStorageController.clearData` for cookies, site storage, sign-in
+sessions and caches. `Services.clearData.deleteData` clears every origin
+attributes, so it also signed web apps out. `GeckoView:ClearData` and
+`GeckoView:ClearBaseDomainData` now take `defaultContextOnly`: cookies go
+through `Services.cookies.removeCookiesWithOriginAttributes` and storage
+through `Services.qms.clearStoragesForOriginAttributesPattern` with
+`{ geckoViewSessionContextId: "" }`, so sessions with a context id keep
+theirs; the rest is cleared as before.
+
+Where: `patches/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs.patch`,
+`browser/GeckoView/Controllers/GeckoStorageController.swift`.
+
+### Pop-up windows get their user agent before loading
+*Checked: not yet (next FireGecko build).*
+
+`window.open` loads the new window without going through `onLoadRequest`, so a
+per-site user agent applied there never reached sign-in pop-ups. FireGecko sets
+it right after opening the new session.
 
 ## Building
 

@@ -98,7 +98,7 @@ class CacheClearable: Clearable {
     func clear() -> Success {
         let dataTypes = Set([WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache])
         WKWebsiteDataStore.default().removeData(ofTypes: dataTypes, modifiedSince: .distantPast, completionHandler: {})
-        Task { try? await GeckoStorageController.clearData(flags: GeckoStorageClearFlags.allCaches) }
+        Task { try? await GeckoStorageController.clearData(flags: GeckoStorageClearFlags.allCaches, defaultContextOnly: true) }
 
         // Clear in-memory reader cache (private browsing content etc.)
         MemoryReaderModeCache.shared.clear()
@@ -154,7 +154,7 @@ class SiteDataClearable: Clearable {
 
     func clear() -> Success {
         dataStore.removeData(ofTypes: dataTypes, modifiedSince: .distantPast, completionHandler: {})
-        Task { try? await GeckoStorageController.clearData(flags: GeckoStorageClearFlags.domStorages) }
+        Task { try? await GeckoStorageController.clearData(flags: GeckoStorageClearFlags.domStorages, defaultContextOnly: true) }
 
         logger.log("SiteDataClearable succeeded.",
                    level: .debug,
@@ -165,7 +165,8 @@ class SiteDataClearable: Clearable {
     @MainActor
     func clear(forDomain domain: String) async {
         try? await GeckoStorageController.clearData(forSite: domain.lowercased(),
-                                                    flags: GeckoStorageClearFlags.domStorages)
+                                                    flags: GeckoStorageClearFlags.domStorages,
+                                                    defaultContextOnly: true)
         let records = await dataStore.dataRecords(ofTypes: dataTypes)
         let targets = records.filter { $0.displayName == domain.lowercased() }
         guard !targets.isEmpty else { return }
@@ -200,7 +201,8 @@ class CookiesClearable: Clearable {
         Task {
             try? await GeckoStorageController.clearData(
                 flags: GeckoStorageClearFlags.cookies | GeckoStorageClearFlags.domStorages
-                    | GeckoStorageClearFlags.authSessions
+                    | GeckoStorageClearFlags.authSessions,
+                defaultContextOnly: true
             )
         }
 
@@ -214,7 +216,8 @@ class CookiesClearable: Clearable {
     func clear(forDomain domain: String) async {
         try? await GeckoStorageController.clearData(
             forSite: domain.lowercased(),
-            flags: GeckoStorageClearFlags.cookies | GeckoStorageClearFlags.domStorages | GeckoStorageClearFlags.authSessions
+            flags: GeckoStorageClearFlags.cookies | GeckoStorageClearFlags.domStorages | GeckoStorageClearFlags.authSessions,
+            defaultContextOnly: true
         )
         let records = await dataStore.dataRecords(ofTypes: dataTypes)
         let targets = records.filter { $0.displayName == domain.lowercased() }

@@ -29,6 +29,25 @@ Builds are produced by GitHub Actions and published on the [Releases](https://gi
 
 On iOS 15.0 – 17.0, install TrollStore natively (for example with [TrollInstallerX](https://github.com/alfiecg24/TrollInstallerX)); no jailbreak is needed.
 
+### Why there is no sideloaded build (yet)
+
+FireGecko is only built for TrollStore for now. A sideloaded IPA (AltStore,
+SideStore, a developer certificate) only gets the permissions Apple grants
+publicly, which makes it clearly worse:
+
+- **JIT** (fast JavaScript) is not automatic: it needs StikDebug, with Wi-Fi
+  and a local VPN active at every launch since iOS 17.4. Without it, heavy
+  sites are much slower.
+- The app must be **re-signed every 7 days** with a free Apple account.
+- **Web apps** cannot be added silently: each one would need a configuration
+  profile installed by hand in Settings.
+- iOS keeps **less memory** for the app, so heavy pages are closed sooner, and
+  FireGecko cannot be the **default browser**.
+
+The devices that cannot use TrollStore (iOS 17.0.1 and later without a
+jailbreak) can update to a recent iOS where Safari works well, so a sideloaded
+build is not a priority. It may come later.
+
 > [!NOTE]
 > On a jailbroken device, disable tweak injection for the browser and its extensions using tools such as [Choicy](https://github.com/opa334/Choicy).
 
@@ -53,7 +72,8 @@ still only one browser installed.
 ## Privacy
 
 FireGecko sends no usage data or crash reports. See
-[docs/PRIVACY.md](docs/PRIVACY.md) and the [terms of use](docs/TERMS.md).
+[docs/PRIVACY.md](docs/PRIVACY.md). Only the optional Firefox (Mozilla)
+account depends on Firefox; Mozilla's privacy notice applies to it.
 
 ## Building
 

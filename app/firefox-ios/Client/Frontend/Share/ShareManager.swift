@@ -140,6 +140,9 @@ class ShareManager: NSObject, FeatureFlaggable {
             appActivities.append(SendToDeviceActivity(activityType: .sendToDevice, url: shareType.wrappedURL))
         }
 
+        if case .tab(let siteURL, _) = shareType, SavePageToFilesActivity.isApplicable(to: siteURL) {
+            appActivities.append(SavePageToFilesActivity(pageURL: siteURL))
+        }
         if case .tab(let siteURL, let tab) = shareType {
             appActivities.append(AddWebAppActivity(pageURL: siteURL,
                                                    pageTitle: tab.displayTitle,

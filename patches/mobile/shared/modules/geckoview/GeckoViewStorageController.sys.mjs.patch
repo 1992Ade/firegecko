@@ -1,17 +1,35 @@
 diff --git a/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs b/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
-index 2d11ab39b4bf..81dd3757fe69 100644
+index 2d11ab3..e34e1ae 100644
 --- a/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
 +++ b/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
-@@ -99,7 +99,7 @@ export const GeckoViewStorageController = {
+@@ -99,7 +99,11 @@ export const GeckoViewStorageController = {
  
      switch (aEvent) {
        case "GeckoView:ClearData": {
 -        this.clearData(aData.flags, aCallback);
-+        this.clearData(aData.flags, aCallback, aData.from, aData.to);
++        if (aData.defaultContextOnly) {
++          this.clearDefaultContextData(aData.flags, aCallback);
++        } else {
++          this.clearData(aData.flags, aCallback, aData.from, aData.to);
++        }
          break;
        }
        case "GeckoView:ClearSessionContextData": {
-@@ -199,11 +199,100 @@ export const GeckoViewStorageController = {
+@@ -111,7 +115,12 @@ export const GeckoViewStorageController = {
+         break;
+       }
+       case "GeckoView:ClearBaseDomainData": {
+-        this.clearBaseDomainData(aData.baseDomain, aData.flags, aCallback);
++        this.clearBaseDomainData(
++          aData.baseDomain,
++          aData.flags,
++          aCallback,
++          aData.defaultContextOnly
++        );
+         break;
+       }
+       case "GeckoView:GetAllPermissions": {
+@@ -199,11 +208,100 @@ export const GeckoViewStorageController = {
          );
          break;
        }
@@ -113,7 +131,7 @@ index 2d11ab39b4bf..81dd3757fe69 100644
  
      // storageAccessAPI permissions record every site that the user
      // interacted with and thus mirror history quite closely. It makes
-@@ -217,13 +306,23 @@ export const GeckoViewStorageController = {
+@@ -217,13 +315,23 @@ export const GeckoViewStorageController = {
        await new Promise(resolve => {
          Services.clearData.deleteUserInteractionForClearingHistory(
            principals,
@@ -138,3 +156,45 @@ index 2d11ab39b4bf..81dd3757fe69 100644
        Services.clearData.deleteData(flags, resolve);
      }).then(() => {
        aCallback.onSuccess();
+@@ -243,13 +351,39 @@ export const GeckoViewStorageController = {
+     });
+   },
+ 
+-  clearBaseDomainData(aBaseDomain, aFlags, aCallback) {
++  // Clears data of the default session context only: sessions with a
++  // geckoViewSessionContextId (FireGecko's web apps) keep their cookies and
++  // storage. Data that is not keyed by origin attributes (cache, history,
++  // permissions...) is cleared as usual.
++  clearDefaultContextData(aFlags, aCallback) {
++    let flags = convertFlags(aFlags);
++    const pattern = JSON.stringify({ geckoViewSessionContextId: "" });
++    if (flags & Ci.nsIClearDataService.CLEAR_COOKIES) {
++      Services.cookies.removeCookiesWithOriginAttributes(pattern);
++      flags &= ~Ci.nsIClearDataService.CLEAR_COOKIES;
++    }
++    if (flags & Ci.nsIClearDataService.CLEAR_DOM_QUOTA) {
++      Services.qms.clearStoragesForOriginAttributesPattern(pattern);
++      flags &= ~Ci.nsIClearDataService.CLEAR_DOM_QUOTA;
++    }
++    new Promise(resolve => {
++      if (flags) {
++        Services.clearData.deleteData(flags, resolve);
++      } else {
++        resolve();
++      }
++    }).then(() => {
++      aCallback?.onSuccess();
++    });
++  },
++
++  clearBaseDomainData(aBaseDomain, aFlags, aCallback, aDefaultContextOnly) {
+     // Ensure we have a site at this point.
+     let schemelessSite = Services.eTLD.getSchemelessSiteFromHost(aBaseDomain);
+     new Promise(resolve => {
+       Services.clearData.deleteDataFromSite(
+         schemelessSite,
+-        {},
++        aDefaultContextOnly ? { geckoViewSessionContextId: "" } : {},
+         /* isUserRequest */ true,
+         convertFlags(aFlags),
+         resolve

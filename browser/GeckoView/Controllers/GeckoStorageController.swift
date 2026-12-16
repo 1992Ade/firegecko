@@ -18,19 +18,22 @@ public enum GeckoStorageClearFlags {
 }
 
 public enum GeckoStorageController {
-    public static func clearData(flags: Int64) async throws {
+    /// - Parameter defaultContextOnly: keep the cookies and storage of sessions
+    ///   that have a session context id (see GeckoSessionSettings.contextId).
+    public static func clearData(flags: Int64, defaultContextOnly: Bool = false) async throws {
         _ = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
             type: "GeckoView:ClearData",
-            message: ["flags": flags]
+            message: ["flags": flags, "defaultContextOnly": defaultContextOnly]
         )
     }
     
-    public static func clearData(forSite host: String, flags: Int64) async throws {
+    public static func clearData(forSite host: String, flags: Int64, defaultContextOnly: Bool = false) async throws {
         _ = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
             type: "GeckoView:ClearBaseDomainData",
             message: [
                 "baseDomain": host,
                 "flags": flags,
+                "defaultContextOnly": defaultContextOnly,
             ]
         )
     }

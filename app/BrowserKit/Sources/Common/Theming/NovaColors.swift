@@ -118,16 +118,16 @@ final class NovaColors {
     static let Yellow90 = UIColor(rgb: 0x270f00)
 
     // MARK: - Green
-    static let Green0 = UIColor(rgb: 0xe8f7e5)
-    static let Green10 = UIColor(rgb: 0xb8eed9)
-    static let Green20 = UIColor(rgb: 0x7fddbd)
-    static let Green30 = UIColor(rgb: 0x2dc79e)
-    static let Green40 = UIColor(rgb: 0x00ab81)
-    static let Green50 = UIColor(rgb: 0x008865)
-    static let Green60 = UIColor(rgb: 0x06674b)
-    static let Green70 = UIColor(rgb: 0x004933)
-    static let Green80 = UIColor(rgb: 0x003020)
-    static let Green90 = UIColor(rgb: 0x001e12)
+    static let Green0 = UIColor(rgb: 0xeefce0)
+    static let Green10 = UIColor(rgb: 0xd8f7b8)
+    static let Green20 = UIColor(rgb: 0xbdef8a)
+    static let Green30 = UIColor(rgb: 0x9fe35c)
+    static let Green40 = UIColor(rgb: 0x84d43a)
+    static let Green50 = UIColor(rgb: 0x5fb52c)
+    static let Green60 = UIColor(rgb: 0x438c22)
+    static let Green70 = UIColor(rgb: 0x2f661a)
+    static let Green80 = UIColor(rgb: 0x1e4312)
+    static let Green90 = UIColor(rgb: 0x10240a)
 
     // MARK: - Cyan
     static let Cyan0 = UIColor(rgb: 0xe7f5f7)

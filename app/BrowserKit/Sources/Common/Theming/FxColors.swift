@@ -49,16 +49,16 @@ final class FXColors {
     static let Blue90 = UIColor(rgb: 0x09204d)
 
     // MARK: - Green
-    static let Green05 = UIColor(rgb: 0xe3fff3)
-    static let Green10 = UIColor(rgb: 0xd1ffee)
-    static let Green20 = UIColor(rgb: 0xb3ffe3)
-    static let Green30 = UIColor(rgb: 0x87ffd1)
-    static let Green40 = UIColor(rgb: 0x54ffbd)
-    static let Green50 = UIColor(rgb: 0x3fe1b0)
-    static let Green60 = UIColor(rgb: 0x2ac3a2)
-    static let Green70 = UIColor(rgb: 0x008787)
-    static let Green80 = UIColor(rgb: 0x005e5e)
-    static let Green90 = UIColor(rgb: 0x08403f)
+    static let Green05 = UIColor(rgb: 0xeefce0)
+    static let Green10 = UIColor(rgb: 0xd8f7b8)
+    static let Green20 = UIColor(rgb: 0xbdef8a)
+    static let Green30 = UIColor(rgb: 0x9fe35c)
+    static let Green40 = UIColor(rgb: 0x84d43a)
+    static let Green50 = UIColor(rgb: 0x5fb52c)
+    static let Green60 = UIColor(rgb: 0x438c22)
+    static let Green70 = UIColor(rgb: 0x2f661a)
+    static let Green80 = UIColor(rgb: 0x1e4312)
+    static let Green90 = UIColor(rgb: 0x10240a)
 
     // MARK: - Yellow
     static let Yellow05 = UIColor(rgb: 0xffffcc)

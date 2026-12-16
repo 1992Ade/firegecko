@@ -21,6 +21,16 @@ class DefaultBrowserSetting: Setting {
         TelemetryWrapper.gleanRecordEvent(category: .action,
                                           method: .open,
                                           object: .settingsMenuSetAsDefaultBrowser)
-        DefaultApplicationHelper().openSettings()
+        // FireGecko: with TrollStore the setting only appears for "User" apps,
+        // so explain the steps instead of opening Settings.
+        let alert = UIAlertController(
+            title: fgLocalized("Default browser", "Navigateur par défaut"),
+            message: FireGeckoOnboarding.defaultBrowserSteps.enumerated()
+                .map { "\($0.offset + 1). \($0.element)" }
+                .joined(separator: "\n\n"),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: fgLocalized("Got it", "Compris"), style: .default))
+        navigationController?.present(alert, animated: true)
     }
 }

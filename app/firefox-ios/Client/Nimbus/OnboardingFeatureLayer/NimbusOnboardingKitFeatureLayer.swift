@@ -53,7 +53,7 @@ class NimbusOnboardingKitFeatureLayer: NimbusOnboardingFeatureLayerProtocol {
         // Sorting the cards this way, instead of a simple sort, to account for human
         // error in the order naming. If a card name is misspelled, it will be ignored
         // and not included in the list of cards.
-        return getOnboardingCards(
+        let firefoxCards = getOnboardingCards(
             from: cardData.filter {
                 $0.value.onboardingType == onboardingType &&
                 $0.value.uiVariant == onboardingVariant
@@ -61,6 +61,12 @@ class NimbusOnboardingKitFeatureLayer: NimbusOnboardingFeatureLayerProtocol {
             withConditions: conditionTable
         )
         .sorted(by: { $0.order < $1.order })
+        // FireGecko's own tour, built on Firefox's cards (fresh installs only).
+        guard onboardingType == .freshInstall else { return [] }
+        return FireGeckoOnboarding.cards(
+            from: firefoxCards,
+            a11yIdRoot: AccessibilityIdentifiers.Onboarding.onboarding
+        )
         // We have to update the a11yIdRoot using the correct order of the cards
         .enumerated()
         .map { index, card in

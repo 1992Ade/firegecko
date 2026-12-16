@@ -165,30 +165,17 @@ struct WebAppMetadata {
 
     // MARK: - Helpers
 
-    /// Fetched through Gecko's own network stack, with the same user agent and
-    /// cookies as the page: bot protections (DataDome, Cloudflare) flag
-    /// requests that look like another client from the same address.
+    /// GeckoWebExecutor responses lost the large icons, so the page and icons
+    /// are fetched with URLSession, presenting the same user agent as the page.
     private static func download(_ url: URL) async -> Data? {
-        var request = WebRequest(uri: url.absoluteString)
+        var request = URLRequest(url: url, timeoutInterval: 10)
         if let userAgent = GeckoWebsiteMode.setting(for: url, desktop: false).userAgentOverride {
-            request.header("User-Agent", userAgent)
+            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         }
-        guard let response = try? await GeckoWebExecutor.fetch(request),
-              response.statusCode < 400, let body = response.body else { return nil }
-        nonisolated(unsafe) let stream = body
-        return await Task.detached(priority: .userInitiated) { () -> Data? in
-            stream.open()
-            defer { stream.close() }
-            var data = Data()
-            var buffer = [UInt8](repeating: 0, count: 32 * 1024)
-            while data.count < 8 * 1024 * 1024 {
-                let count = stream.read(&buffer, maxLength: buffer.count)
-                if count < 0 { return nil }
-                if count == 0 { break }
-                data.append(buffer, count: count)
-            }
-            return data
-        }.value
+        request.setValue(Locale.preferredLanguages.prefix(3).joined(separator: ","), forHTTPHeaderField: "Accept-Language")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { return nil }
+        return data
     }
 
     private static func resolve(_ manifest: [String: Any], relativeTo base: URL) -> [String: Any] {

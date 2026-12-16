@@ -456,7 +456,7 @@ class AppSettingsTableViewController: SettingsTableViewController,
                                                         settingsDelegate: parentCoordinator))
         }
 
-        privacySettings.append(FireGeckoLinkSetting(.privacy, settingsDelegate: parentCoordinator))
+        privacySettings.append(FireGeckoLinkSetting(.privacy, delegate: settingsDelegate))
 
         return [SettingSection(title: NSAttributedString(string: .AppSettingsPrivacyTitle),
                                children: privacySettings)]
@@ -467,8 +467,8 @@ class AppSettingsTableViewController: SettingsTableViewController,
     private func getSupportSettings() -> [SettingSection] {
         let supportSettings: [Setting] = [
             ShowIntroductionSetting(settings: self, settingsDelegate: self),
-            FireGeckoLinkSetting(.help, settingsDelegate: parentCoordinator),
-            FireGeckoLinkSetting(.reportProblem, settingsDelegate: parentCoordinator),
+            FireGeckoLinkSetting(.help, delegate: settingsDelegate),
+            FireGeckoLinkSetting(.reportProblem, delegate: settingsDelegate),
         ]
         return [SettingSection(title: NSAttributedString(string: .AppSettingsSupport),
                                children: supportSettings)]
@@ -477,9 +477,8 @@ class AppSettingsTableViewController: SettingsTableViewController,
     private func getAboutSettings() -> [SettingSection] {
         let aboutSettings: [Setting] = [
             VersionSetting(settingsDelegate: self),
-            FireGeckoLinkSetting(.acknowledgements, settingsDelegate: parentCoordinator),
+            FireGeckoLinkSetting(.acknowledgements, delegate: settingsDelegate),
             LicenseAndAcknowledgementsSetting(settingsDelegate: parentCoordinator),
-            FireGeckoLinkSetting(.terms, settingsDelegate: parentCoordinator),
         ]
 
         return [SettingSection(title: NSAttributedString(string: .AppSettingsAbout),

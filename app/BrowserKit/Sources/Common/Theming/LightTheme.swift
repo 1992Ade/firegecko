@@ -117,8 +117,8 @@ private struct LightColourPalette: ThemeColourPalette {
     // MARK: - Gradient
     var gradientOnboardingStop1: UIColor = FXColors.Yellow50
     var gradientOnboardingStop2: UIColor = FXColors.Blue50
-    var gradientOnboardingStop3: UIColor = FXColors.Red60
-    var gradientOnboardingStop4: UIColor = FXColors.Orange50
+    var gradientOnboardingStop3: UIColor = FXColors.Green50
+    var gradientOnboardingStop4: UIColor = FXColors.Green20
     var gradientAIStrongStop1: UIColor = FXColors.Violet50
     var gradientAIStrongStop2: UIColor = FXColors.Pink40
     var gradientAIStrongStop3: UIColor = FXColors.Yellow50

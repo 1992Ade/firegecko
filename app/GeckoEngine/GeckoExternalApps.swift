@@ -10,7 +10,7 @@ import UIKit
 enum GeckoExternalApps {
     /// Asks, then opens the app. For an Android intent link without the app,
     /// loads its fallback page through `loadFallback`.
-    private static var isAsking = false
+    private static var askingSince: Date?
     private static var lastAsked: (url: String, time: Date)?
 
     static func open(_ url: URL, from presenter: UIViewController, loadFallback: (URL) -> Void) async {
@@ -21,12 +21,12 @@ enum GeckoExternalApps {
         }
         // Gecko can report the same link twice (load request and pre-navigation):
         // ask once.
-        if isAsking { return }
+        if let askingSince, Date().timeIntervalSince(askingSince) < 30 { return }
         if let lastAsked, lastAsked.url == target.absoluteString, Date().timeIntervalSince(lastAsked.time) < 3 { return }
         lastAsked = (target.absoluteString, Date())
-        isAsking = true
+        askingSince = Date()
         let confirmed = await confirm(target, from: presenter)
-        isAsking = false
+        askingSince = nil
         guard confirmed else { return }
         let opened = await UIApplication.shared.open(target)
         if !opened, let fallback = intent?.fallbackURL {
@@ -37,6 +37,9 @@ enum GeckoExternalApps {
     private static func confirm(_ url: URL, from presenter: UIViewController) async -> Bool {
         var top = presenter
         while let presented = top.presentedViewController, !presented.isBeingDismissed { top = presented }
+        // If nothing can show the question, answer no rather than waiting forever
+        // (a lost question blocked every later link to an app).
+        guard top.viewIfLoaded?.window != nil, !top.isBeingDismissed, !top.isBeingPresented else { return false }
         return await withCheckedContinuation { continuation in
             let title: String
             if let name = appName(for: url) {
@@ -51,7 +54,9 @@ enum GeckoExternalApps {
             alert.addAction(UIAlertAction(title: fgLocalized("Open", "Ouvrir"), style: .default) { _ in
                 continuation.resume(returning: true)
             })
-            top.present(alert, animated: true)
+            top.present(alert, animated: true) {
+                if alert.presentingViewController == nil { continuation.resume(returning: false) }
+            }
         }
     }
 }

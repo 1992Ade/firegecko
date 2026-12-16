@@ -554,16 +554,16 @@ class MainMenuViewController: UIViewController,
         }
 
         let currentTheme = themeManager.getCurrentTheme(for: windowUUID)
-        if currentTheme.isNova {
-            stateImage = isProtectionsOn
-                ? StandardImageIdentifiers.Small.shieldCheckmarkFillGradient
-                : StandardImageIdentifiers.Small.shieldSlashFillMulticolor
-            shouldUseRenderMode = false
-        }
+        // FireGecko: plain shields tinted green (on) or red (off), not Firefox's
+        // violet/orange gradient icons.
+        stateImage = isProtectionsOn
+            ? StandardImageIdentifiers.Small.shieldCheckmarkFill
+            : StandardImageIdentifiers.Small.shieldSlashFillCritical
+        shouldUseRenderMode = true
 
         let protectionsTintColor = isProtectionsOn
             ? currentTheme.colors.iconAccentGreen
-            : currentTheme.colors.iconAccentYellow
+            : currentTheme.colors.iconCritical
 
         let adBlocker: MenuSiteAdBlockerBadgeData? = {
             guard featureFlagsProvider.isEnabled(.adBlocker),
@@ -574,7 +574,7 @@ class MainMenuViewController: UIViewController,
                 : StandardImageIdentifiers.Medium.adBlockerCross
             let adBlockerTintColor = isAdBlockerOn
                 ? currentTheme.colors.iconAccentGreen
-                : currentTheme.colors.iconAccentYellow
+                : currentTheme.colors.iconCritical
             return MenuSiteAdBlockerBadgeData(title: String.MainMenu.SiteProtection.AdBlocker,
                                               image: adBlockerImage,
                                               shouldUseRenderMode: true,

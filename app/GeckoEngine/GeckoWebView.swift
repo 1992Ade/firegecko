@@ -265,7 +265,7 @@ class GeckoWebView: UIView {
         return GeckoNavigation()
     }
 
-    private func applyWebsiteMode(for url: URL?) {
+    fileprivate func applyWebsiteMode(for url: URL?) {
         guard let url, ["http", "https", "moz-extension"].contains(url.scheme?.lowercased() ?? "") else { return }
         let mode = GeckoWebsiteMode.setting(for: url, desktop: prefersDesktopSite)
         let current = geckoSession.settings
@@ -468,7 +468,7 @@ class GeckoWebView: UIView {
         let allowed = await delegate.geckoWebView(
             self, decidePolicyFor: url, isUserGesture: request.hasUserGesture, opensNewWindow: request.target != .current
         )
-        if allowed, request.target == .current {
+        if allowed, request.target == .current, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
             beginLoading()
             // Updated before the load is allowed, so the request already carries
             // the right user agent (no second load once the page has started).
@@ -482,9 +482,13 @@ class GeckoWebView: UIView {
               let child = geckoNavigationDelegate?.geckoWebView(self, createWebViewFor: url, background: target == .background)
         else { return nil }
         child.pendingWindowId = windowId
+        child.prefersDesktopSite = prefersDesktopSite
         // The opener waits for the new window: open it now, not when its tab
         // is first shown (sign-in pop-ups stayed blank).
         child.openSessionIfNeeded()
+        // window.open loads without asking onLoadRequest: set the pop-up's user
+        // agent now (Google's sign-in pop-up flagged the default one).
+        child.applyWebsiteMode(for: url)
         return child.geckoSession
     }
 
