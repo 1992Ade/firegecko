@@ -157,7 +157,8 @@ final class FilePicker: NSObject {
     func finish(with result: [String: Any]?) {
         guard let continuation else { return }
         self.continuation = nil
-        continuation.resume(returning: result)
+        nonisolated(unsafe) let value = result
+        continuation.resume(returning: value)
     }
     
     func dismissPicker(

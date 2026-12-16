@@ -27,9 +27,12 @@ final class AddWebAppActivity: UIActivity {
     }
 
     override var activityViewController: UIViewController? {
-        MainActor.assumeIsolated {
-            let controller = AddWebAppViewController(pageURL: pageURL, pageTitle: pageTitle, manifest: manifest) { [weak self] in
-                self?.activityDidFinish(true)
+        nonisolated(unsafe) let activity = self
+        let pageURL = pageURL, pageTitle = pageTitle
+        nonisolated(unsafe) let manifest = manifest
+        return MainActor.assumeIsolated {
+            let controller = AddWebAppViewController(pageURL: pageURL, pageTitle: pageTitle, manifest: manifest) {
+                activity.activityDidFinish(true)
             }
             return UINavigationController(rootViewController: controller)
         }
