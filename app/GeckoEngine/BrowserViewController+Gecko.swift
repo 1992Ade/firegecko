@@ -28,6 +28,9 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
 
         guard let tab = tabManager[webView] else { return false }
         switch scheme {
+        case "internal", "resource", "chrome", "moz-icon":
+            // Firefox's own pages (the home page is drawn over Gecko): never another app.
+            break
         case "mailto":
             handleMailToNavigation(url: url)
         case "tel", "sms", "facetime", "facetime-audio":

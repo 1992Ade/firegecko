@@ -93,7 +93,8 @@ class TelemetryWrapper: TelemetryWrapperProtocol,
         migratePathComponentInDocumentsDirectory("MozTelemetry-Default-mobile-event", to: .cachesDirectory)
         migratePathComponentInDocumentsDirectory("eventArray-MozTelemetry-Default-mobile-event.json", to: .cachesDirectory)
 
-        let sendUsageData = profile.prefs.boolForKey(AppConstants.prefSendUsageData) ?? true
+        // FireGecko sends no usage data to Mozilla.
+        let sendUsageData = false
 
         // Initialize Glean
         initGlean(profile, sendUsageData: sendUsageData)

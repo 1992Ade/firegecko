@@ -540,7 +540,13 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
     /// before Gecko tries to load them, instead of in onLoadRequest.
     func onPreNavigation(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
         let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
-        guard scheme != "http", scheme != "https" else { return .allow }
+        // Only links to other apps; Firefox's own pages (internal://) and
+        // Gecko's schemes load as usual.
+        let browserSchemes: Set<String> = [
+            "", "http", "https", "about", "data", "blob", "javascript", "file", "view-source",
+            "moz-extension", "resource", "chrome", "internal", "moz-icon",
+        ]
+        guard !browserSchemes.contains(scheme) else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
         return await owner.decidePolicy(for: request)
     }

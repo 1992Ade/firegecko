@@ -279,7 +279,7 @@ class AppSettingsTableViewController: SettingsTableViewController,
         sendTechnicalDataSetting = sendTechnicalDataSettings
 
         // Technical data is the only setting that drives the Nimbus telemetry setting
-        Experiments.setTelemetrySetting(profile.prefs.boolForKey(AppConstants.prefSendUsageData) ?? true)
+        Experiments.setTelemetrySetting(profile.prefs.boolForKey(AppConstants.prefSendUsageData) ?? false)
 
         let sendDailyUsagePingSettings = SendDataSetting(
             prefs: profile.prefs,
@@ -456,63 +456,30 @@ class AppSettingsTableViewController: SettingsTableViewController,
                                                         settingsDelegate: parentCoordinator))
         }
 
-        privacySettings.append(PrivacyPolicySetting(theme: currentTheme(),
-                                                    settingsDelegate: parentCoordinator))
+        privacySettings.append(FireGeckoLinkSetting(.privacy, settingsDelegate: parentCoordinator))
 
         return [SettingSection(title: NSAttributedString(string: .AppSettingsPrivacyTitle),
                                children: privacySettings)]
     }
 
+    // FireGecko: help and bug reports on GitHub; no usage data or crash
+    // reports are sent to Mozilla, so their switches are not shown.
     private func getSupportSettings() -> [SettingSection] {
-        var supportSettings = [
+        let supportSettings: [Setting] = [
             ShowIntroductionSetting(settings: self, settingsDelegate: self),
-            SendFeedbackSetting(settingsDelegate: parentCoordinator),
+            FireGeckoLinkSetting(.help, settingsDelegate: parentCoordinator),
+            FireGeckoLinkSetting(.reportProblem, settingsDelegate: parentCoordinator),
         ]
-
-        // Only add this toggle to the Settings if Sent from Firefox feature flag is enabled from Nimbus
-        if featureFlagsProvider.isEnabled(.sentFromFirefox), let profile {
-            supportSettings.append(
-                SentFromFirefoxSetting(
-                    prefs: profile.prefs,
-                    delegate: settingsDelegate,
-                    theme: currentTheme(),
-                    settingsDelegate: parentCoordinator
-                )
-            )
-        }
-
-        guard let sendTechnicalDataSetting,
-              let sendDailyUsagePingSetting,
-              let studiesToggleSetting,
-              let rolloutsToggleSetting,
-              let sendCrashReportsSetting else {
-            return []
-        }
-
-        supportSettings.append(contentsOf: [
-            sendTechnicalDataSetting,
-            studiesToggleSetting,
-            rolloutsToggleSetting,
-            sendDailyUsagePingSetting,
-            sendCrashReportsSetting
-        ])
-
-        supportSettings.append(contentsOf: [
-            OpenSupportPageSetting(delegate: settingsDelegate,
-                                   theme: currentTheme(),
-                                   settingsDelegate: parentCoordinator),
-        ])
-
         return [SettingSection(title: NSAttributedString(string: .AppSettingsSupport),
                                children: supportSettings)]
     }
 
     private func getAboutSettings() -> [SettingSection] {
-        let aboutSettings = [
-            AppStoreReviewSetting(settingsDelegate: parentCoordinator),
+        let aboutSettings: [Setting] = [
             VersionSetting(settingsDelegate: self),
+            FireGeckoLinkSetting(.acknowledgements, settingsDelegate: parentCoordinator),
             LicenseAndAcknowledgementsSetting(settingsDelegate: parentCoordinator),
-            YourRightsSetting(settingsDelegate: parentCoordinator)
+            FireGeckoLinkSetting(.terms, settingsDelegate: parentCoordinator),
         ]
 
         return [SettingSection(title: NSAttributedString(string: .AppSettingsAbout),

@@ -1,12 +1,23 @@
 {
-  "images" : [
+  "images": [
     {
-      "filename" : "noBookmarks.pdf",
-      "idiom" : "universal"
+      "filename": "noBookmarksInRoot.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "filename": "noBookmarksInRoot@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "noBookmarksInRoot@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
     }
   ],
-  "info" : {
-    "author" : "xcode",
-    "version" : 1
+  "info": {
+    "author": "xcode",
+    "version": 1
   }
 }

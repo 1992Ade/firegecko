@@ -81,12 +81,11 @@ Order: `TabWebView` + `Tab` → `TabManagerImplementation` → `BrowserViewContr
   hands over (`onExternalResponse`) into Firefox's download queue, toast and
   Downloads panel.
 - Web apps (`app/GeckoEngine/WebApps/`): share sheet entry → metadata
-  (manifest, `apple-touch-icon`, favicon, letter) → a launcher app per web app,
-  built from `tools/firegecko/webapp-stub/` and served on 127.0.0.1 for
-  `apple-magnifier://install?url=` → `firegecko-webapp://open?id=` shows the
-  site full screen in a window above the browser, in its own session context,
-  with the `standalone` display mode. If TrollStore is not there, the package
-  can be shared to it.
+  (`apple-touch-icon`, manifest, favicon, letter, fetched through Gecko) → a
+  Home Screen web clip to `firegecko-webapp://open?id=`, installed through a
+  configuration profile (`MCProfileConnection`, `profiled-access` entitlement)
+  → the site full screen in a window above the browser, in its own session
+  context, with the `standalone` display mode.
 
 ## Later (same branch, before merging to main)
 

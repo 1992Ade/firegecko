@@ -763,21 +763,11 @@ final class AddressToolbarContainer: UIView,
     }
 
     private func applyProgressBarTheme(isPrivateMode: Bool, theme: Theme) {
-        if theme.isNova,
-           let startColor = theme.colors.gradientAccent.colors.first,
-           let endColor = theme.colors.gradientAccent.colors.last {
-            progressBar.setGradientColors(startColor: startColor, middleColor: nil, endColor: endColor)
-            return
-        }
-
-        let gradientStartColor = isPrivateMode ? theme.colors.borderAccentPrivate : theme.colors.borderAccent
-        let gradientMiddleColor = isPrivateMode ? nil : theme.colors.iconAccentPink
-        let gradientEndColor = isPrivateMode ? theme.colors.borderAccentPrivate : theme.colors.iconAccentYellow
-
+        // FireGecko: the gecko's green running into the flames' yellow.
         progressBar.setGradientColors(
-            startColor: gradientStartColor,
-            middleColor: gradientMiddleColor,
-            endColor: gradientEndColor
+            startColor: UIColor(red: 0.30, green: 0.76, blue: 0.23, alpha: 1),
+            middleColor: UIColor(red: 0.61, green: 0.84, blue: 0.19, alpha: 1),
+            endColor: UIColor(red: 1.0, green: 0.82, blue: 0.12, alpha: 1)
         )
     }
 

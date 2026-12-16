@@ -91,10 +91,10 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
         noteLabel.textColor = .secondaryLabel
         noteLabel.numberOfLines = 0
         noteLabel.text = fgLocalized(
-            "TrollStore installs the icon on your Home Screen, no respring needed. The site opens full screen, "
-                + "separate from the browser: its own cookies, sign-ins and history.",
-            "TrollStore installe l’icône sur l’écran d’accueil, sans respring. Le site s’ouvre en plein écran, "
-                + "séparé du navigateur : cookies, connexions et historique à part."
+            "The icon appears on your Home Screen right away (FireGecko adds a configuration profile for it). "
+                + "The site opens full screen, separate from the browser: its own cookies, sign-ins and history.",
+            "L’icône apparaît tout de suite sur l’écran d’accueil (FireGecko ajoute un profil de configuration pour elle). "
+                + "Le site s’ouvre en plein écran, séparé du navigateur : cookies, connexions et historique à part."
         )
 
         let card = UIView()
@@ -163,17 +163,11 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
         navigationItem.rightBarButtonItem?.isEnabled = false
         spinner.startAnimating()
 
-        Task { [weak self] in
-            do {
-                switch try await WebAppInstaller.install(app, icon: metadata.icon) {
-                case .installed:
-                    self?.showInstalled(app.name)
-                case .needsManualInstall(let ipa):
-                    self?.offerManualInstall(ipa)
-                }
-            } catch {
-                self?.showError(error)
-            }
+        do {
+            try WebAppInstaller.install(app, icon: metadata.icon)
+            showInstalled(app.name)
+        } catch {
+            showError(error)
         }
     }
 
@@ -185,29 +179,6 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in self?.onFinish() })
-        present(alert, animated: true)
-    }
-
-    private func offerManualInstall(_ ipa: URL) {
-        spinner.stopAnimating()
-        let alert = UIAlertController(
-            title: fgLocalized("Install with TrollStore", "Installer avec TrollStore"),
-            message: fgLocalized(
-                "FireGecko couldn’t install it by itself. Share the web app’s package to TrollStore to install it.",
-                "FireGecko n’a pas pu l’installer lui-même. Partage le paquet de la web app vers TrollStore pour l’installer."
-            ),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: fgLocalized("Share…", "Partager…"), style: .default) { [weak self] _ in
-            guard let self else { return }
-            let share = UIActivityViewController(activityItems: [ipa], applicationActivities: nil)
-            share.popoverPresentationController?.sourceView = view
-            share.completionWithItemsHandler = { [weak self] _, _, _, _ in self?.onFinish() }
-            present(share, animated: true)
-        })
-        alert.addAction(UIAlertAction(title: fgLocalized("Cancel", "Annuler"), style: .cancel) { [weak self] _ in
-            self?.onFinish()
-        })
         present(alert, animated: true)
     }
 

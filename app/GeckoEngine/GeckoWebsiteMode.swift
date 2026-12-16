@@ -28,7 +28,11 @@ enum GeckoWebsiteMode {
         if host == "addons.mozilla.org" || scheme == "moz-extension" {
             return mobile()
         }
-        if !desktop, let host, host.split(separator: ".").contains("google") {
+        // Google's sign-in refuses a browser that says it is Chrome but is not
+        // ("This browser or app may not be secure"): it gets Firefox's own
+        // user agent, which Google supports.
+        let isGoogleSignIn = host == "accounts.google.com" || host?.hasSuffix(".accounts.google.com") == true
+        if !desktop, !isGoogleSignIn, let host, host.split(separator: ".").contains("google") {
             return mobile(userAgent: googleMobileUserAgent)
         }
         return desktop ? self.desktop() : mobile()

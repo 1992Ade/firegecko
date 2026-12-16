@@ -44,6 +44,104 @@ Where: `applyWebsiteMode(for:)` in `app/GeckoEngine/GeckoWebView.swift`, policy 
 `app/GeckoEngine/GeckoWebsiteMode.swift` (same user agents as Reynard's
 `UserAgentPolicy`).
 
+### Google sign-in refuses the Chrome user agent
+*Checked: the refusal yes; the fix not yet (next FireGecko build).*
+
+Reynard's `UserAgentPolicy` gives every `*.google.*` host the Chrome-for-Android
+user agent. On `accounts.google.com` that makes Google's sign-in (including
+"Sign in with Google" pop-ups) answer "This browser or app may not be secure":
+the page checks that the browser really is Chrome. With Firefox for Android's
+user agent the sign-in works. FireGecko keeps the Chrome user agent for the
+other Google pages and excludes `accounts.google.com`.
+
+Where: `app/GeckoEngine/GeckoWebsiteMode.swift`.
+
+### Open pop-up windows right away
+*Checked: yes (sign-in pop-ups no longer stay blank).*
+
+When a page calls `window.open`, the opener waits for the new window. If the
+new session is only opened when its view is added to a window (for example a
+background tab), the pop-up stays blank. FireGecko opens the new `GeckoSession`
+as soon as `onNewSession` returns it.
+
+Where: `newWindow(uri:windowId:target:)` in `app/GeckoEngine/GeckoWebView.swift`.
+
+## Links to other apps
+
+### Android intent links
+*Checked: yes (YouTube "Open app").*
+
+Because Reynard presents itself as Firefox for Android, sites send Android
+intent links (`intent://…#Intent;scheme=…;package=…;S.browser_fallback_url=…;end`)
+where iOS sites would use the app's URL scheme. Reynard issue #99 was closed
+because of this. FireGecko translates the intent to `scheme://…` and opens the
+app if it is installed, otherwise loads `browser_fallback_url`.
+
+Where: `AndroidIntentURL` in `app/GeckoEngine/GeckoExternalApps.swift`.
+
+### One confirmation, with the app's name
+*Checked: the double confirmation yes; the fix not yet (next FireGecko build).*
+
+The same link can arrive twice, through `onLoadRequest` and through Reynard's
+`onPreNavigation`, and showed two confirmations. FireGecko asks once per link
+(a link asked about in the last three seconds is ignored) and names the app
+("Open in “YouTube”?") using `LSApplicationWorkspace
+applicationsAvailableForOpeningURL:`, available without a sandbox.
+
+Note: Firefox's own `internal://` pages reach `onPreNavigation` too and must
+not be treated as links to other apps.
+
+## Prompts
+
+### Anchor pickers at the touch
+*Checked: the wrong position yes; the fix not yet (next FireGecko build).*
+
+Prompt anchors come from `windowUtils.toScreenRectInCSSUnits()`. When the
+GeckoView does not start at the top of the screen (under an address bar) or the
+page is zoomed, that rect does not match where the element is on screen. The
+user just touched the element, so FireGecko anchors menus and pickers at the
+last touch on the view when it is less than three seconds old, and falls back
+to the rect otherwise.
+
+Where: `recentTouch(in:)` in `app/GeckoEngine/GeckoWebView.swift`,
+`promptAnchor(for:session:)` in `app/GeckoEngine/Prompts/PromptPresenter.swift`.
+
+## Web apps
+
+### Home Screen web clips
+*Checked: yes (iPhone SE, iOS 15, TrollStore).*
+
+Reynard declined web apps (#490, #491, #594) as better suited to a fork. In
+FireGecko, "Add to Home Screen" creates a web clip whose URL is
+`firegecko-webapp://open?id=…`. It is installed with
+`-[MCProfileConnection installProfileData:outError:]` and the
+`com.apple.managedconfiguration.profiled-access` entitlement, which TrollStore
+can grant. SpringBoard shows the icon immediately (no respring), and tapping
+it opens the browser straight into the site, full screen, in its own
+`sessionContextId` with the `standalone` display mode.
+
+A first version installed a small launcher app per web app through
+`trollstorehelper install`; it worked but showed the launcher before the
+browser, so it was dropped.
+
+Where: `app/GeckoEngine/WebApps/`.
+
+### Web app metadata through Gecko
+*Checked: yes.*
+
+Fetching a site's page and icons with `URLSession` (another TLS stack, another
+user agent, no cookies) from the same address made a bot protection (DataDome)
+block the site. FireGecko fetches them with `GeckoWebExecutor.fetch`, with the
+same user agent as the page.
+
+### Inactive is not background
+*Checked: yes.*
+
+Face ID and the password AutoFill sheet make the app inactive and active again
+without going to the background. Code that reacts to "became active" as if the
+user came back to the app (FireGecko hides a web app when its own icon is
+tapped) must check that the scene really entered the background first.
+
 ## Embedding
 
 ### Let the embedder choose the app delegate
@@ -90,6 +188,15 @@ Where: `browser/GeckoView/Session/GeckoSessionSettings.swift`,
 We renamed it once while rebranding and got a blank page with no error. Reading
 the name from the main bundle's Info.plist (with the current name as default)
 would make forks less fragile.
+
+### Clearing data clears Gecko's data
+*Checked: yes.*
+
+Firefox's "Clear private data" only cleared WebKit's data store. FireGecko also
+calls `GeckoStorageController.clearData(flags:)` and
+`clearData(forSite:flags:)` for cookies, site storage, sign-in sessions and
+caches. Planned: keep web apps' session contexts when clearing the browser's
+data, which needs an origin-attributes pattern in the engine.
 
 ## Building
 

@@ -47,7 +47,8 @@ final class AppLaunchUtil: FeatureFlaggable, Sendable {
         }
 
         // Need to get "settings.sendCrashReports" this way so that Sentry can be initialized before getting the Profile.
-        let sendCrashReports = NSUserDefaultsPrefs(prefix: "profile").boolForKey(AppConstants.prefSendCrashReports) ?? true
+        // FireGecko sends no crash reports to Mozilla.
+        let sendCrashReports = false
 
         if termsOfServiceManager.isFeatureEnabled {
             // Two cases:

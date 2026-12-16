@@ -10,13 +10,24 @@ import UIKit
 enum GeckoExternalApps {
     /// Asks, then opens the app. For an Android intent link without the app,
     /// loads its fallback page through `loadFallback`.
+    private static var isAsking = false
+    private static var lastAsked: (url: String, time: Date)?
+
     static func open(_ url: URL, from presenter: UIViewController, loadFallback: (URL) -> Void) async {
         let intent = AndroidIntentURL(url)
         guard let target = intent == nil ? url : intent?.appURL else {
             if let fallback = intent?.fallbackURL { loadFallback(fallback) }
             return
         }
-        guard await confirm(target, from: presenter) else { return }
+        // Gecko can report the same link twice (load request and pre-navigation):
+        // ask once.
+        if isAsking { return }
+        if let lastAsked, lastAsked.url == target.absoluteString, Date().timeIntervalSince(lastAsked.time) < 3 { return }
+        lastAsked = (target.absoluteString, Date())
+        isAsking = true
+        let confirmed = await confirm(target, from: presenter)
+        isAsking = false
+        guard confirmed else { return }
         let opened = await UIApplication.shared.open(target)
         if !opened, let fallback = intent?.fallbackURL {
             loadFallback(fallback)
@@ -27,11 +38,13 @@ enum GeckoExternalApps {
         var top = presenter
         while let presented = top.presentedViewController, !presented.isBeingDismissed { top = presented }
         return await withCheckedContinuation { continuation in
-            let alert = UIAlertController(
-                title: fgLocalized("Open in another app?", "Ouvrir dans une autre app ?"),
-                message: url.scheme.map { "\($0)://" },
-                preferredStyle: .alert
-            )
+            let title: String
+            if let name = appName(for: url) {
+                title = fgLocalized("Open in “\(name)”?", "Ouvrir dans « \(name) » ?")
+            } else {
+                title = fgLocalized("Open in another app?", "Ouvrir dans une autre app ?")
+            }
+            let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: fgLocalized("Cancel", "Annuler"), style: .cancel) { _ in
                 continuation.resume(returning: false)
             })
@@ -40,6 +53,23 @@ enum GeckoExternalApps {
             })
             top.present(alert, animated: true)
         }
+    }
+}
+
+extension GeckoExternalApps {
+    /// The installed app that handles `url`, from LaunchServices
+    /// (LSApplicationWorkspace, available without a sandbox).
+    static func appName(for url: URL) -> String? {
+        guard let workspaceClass = NSClassFromString("LSApplicationWorkspace") as? NSObject.Type else { return nil }
+        let defaultSelector = NSSelectorFromString("defaultWorkspace")
+        let appsSelector = NSSelectorFromString("applicationsAvailableForOpeningURL:")
+        guard workspaceClass.responds(to: defaultSelector),
+              let workspace = workspaceClass.perform(defaultSelector)?.takeUnretainedValue() as? NSObject,
+              workspace.responds(to: appsSelector),
+              let apps = workspace.perform(appsSelector, with: url)?.takeUnretainedValue() as? [NSObject],
+              let app = apps.first(where: { ($0.value(forKey: "bundleIdentifier") as? String) != Bundle.main.bundleIdentifier })
+        else { return nil }
+        return app.value(forKey: "localizedName") as? String
     }
 }
 

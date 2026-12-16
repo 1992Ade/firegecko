@@ -1,22 +1,23 @@
 {
-  "images" : [
+  "images": [
     {
-      "filename" : "kitOnboardingSync.pdf",
-      "idiom" : "universal"
+      "filename": "kitOnboardingSync.png",
+      "idiom": "universal",
+      "scale": "1x"
     },
     {
-      "appearances" : [
-        {
-          "appearance" : "luminosity",
-          "value" : "dark"
-        }
-      ],
-      "filename" : "kitOnboardingSyncDark.pdf",
-      "idiom" : "universal"
+      "filename": "kitOnboardingSync@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "kitOnboardingSync@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
     }
   ],
-  "info" : {
-    "author" : "xcode",
-    "version" : 1
+  "info": {
+    "author": "xcode",
+    "version": 1
   }
 }

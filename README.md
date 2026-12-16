@@ -2,7 +2,13 @@
 
 # FireGecko
 
-FireGecko is a **Gecko-based** web browser for iOS: the interface of [Firefox for iOS](https://github.com/mozilla-mobile/firefox-ios) running on the Gecko engine, with standalone web apps (PWAs) on the Home Screen. It is distributed for TrollStore.
+FireGecko is a **Gecko-based** web browser for iOS, distributed for TrollStore:
+
+- the interface of [Firefox for iOS](https://github.com/mozilla-mobile/firefox-ios), with its tabs, bookmarks, history, passwords and Firefox account sync;
+- running on **Gecko**, the engine of Firefox, brought to iOS by [Reynard](https://github.com/minh-ton/reynard-browser) instead of WebKit;
+- with **web apps**: any site on the Home Screen as a web clip that opens it full screen, separate from the browser.
+
+Version 1.1.0 · iOS 15 and later.
 
 ## A huge thanks to Reynard
 
@@ -28,15 +34,26 @@ On iOS 15.0 – 17.0, install TrollStore natively (for example with [TrollInstal
 
 ## Web apps
 
-In a page, open **Share → Add to Home Screen**. FireGecko takes the name and
-icon the way Safari does (the site's web app manifest, then its
-`apple-touch-icon`, then its favicon, then a letter), and TrollStore installs a
-small launcher app with that icon on the Home Screen. No respring is needed.
+In a page, open **Share → Add to Home Screen**. FireGecko picks the name and
+icon the way Safari does: the site's `apple-touch-icon`, then the icons of its
+web app manifest, then its favicon, then a letter.
 
-A web app opens full screen, in the `standalone` display mode, and comes back
-to the page you left. It runs in its own Gecko session context: its cookies,
-storage, sign-ins and history are separate from the browser's and from other
-web apps'.
+The icon is a Home Screen **web clip** pointing at FireGecko. FireGecko
+installs it through a configuration profile (as a company's device management
+would), so it shows up at once, without a respring and without a second app.
+Each web app's profile is listed in Settings → General → VPN & Device
+Management as “FireGecko – <name>”.
+
+Tapping the icon opens FireGecko straight into the site, full screen with no
+address bar, in the `standalone` display mode, back on the page you left. Each
+web app runs in its own Gecko session context: its cookies, storage, sign-ins
+and history are separate from the browser's and from other web apps'. There is
+still only one browser installed.
+
+## Privacy
+
+FireGecko sends no usage data or crash reports. See
+[docs/PRIVACY.md](docs/PRIVACY.md) and the [terms of use](docs/TERMS.md).
 
 ## Building
 
@@ -66,11 +83,15 @@ Build dependencies and the Gecko engine.
 ./tools/development/build-gecko.sh
 ```
 
-To run Reynard, open `Reynard.xcodeproj` in Xcode and build/run it from there.
+The browser itself is the Firefox for iOS project in `app/` (scheme `Firefox`),
+built with the GeckoView framework from `Reynard.xcodeproj`. The CI workflow
+`.github/workflows/build-firegecko-app.yml` shows every step, and
+[docs/PORTING.md](docs/PORTING.md) explains how Firefox's interface was moved
+from WebKit to Gecko.
 
 ## Acknowledgements
 - [Reynard Browser](https://github.com/minh-ton/reynard-browser) by Minh Ton: the Gecko-on-iOS engine work, GeckoView Swift layer, build system and JIT support FireGecko is built on.
-- [Firefox for iOS](https://github.com/mozilla-mobile/firefox-ios) by Mozilla: the browser interface (MPL 2.0).
+- [Firefox for iOS](https://github.com/mozilla-mobile/firefox-ios) by Mozilla: the browser interface (MPL 2.0). Firefox and the Firefox logo are trademarks of the Mozilla Foundation; FireGecko does not use them.
 
 Credits from Reynard:
 - [LiveContainer](https://github.com/LiveContainer/LiveContainer): app extension handling and NSExtension usage.

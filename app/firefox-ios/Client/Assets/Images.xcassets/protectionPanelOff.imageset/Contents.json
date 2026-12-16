@@ -1,15 +1,23 @@
 {
-  "images" : [
+  "images": [
     {
-      "filename" : "Protection-Panel-Illustration-On.pdf",
-      "idiom" : "universal"
+      "filename": "protectionPanelOff.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "filename": "protectionPanelOff@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "protectionPanelOff@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
     }
   ],
-  "info" : {
-    "author" : "xcode",
-    "version" : 1
-  },
-  "properties" : {
-    "preserves-vector-representation" : true
+  "info": {
+    "author": "xcode",
+    "version": 1
   }
 }
