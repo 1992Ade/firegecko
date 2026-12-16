@@ -1,4 +1,4 @@
-name: Build Reynard
+name: Build FireGecko
 
 on:
   workflow_call:
