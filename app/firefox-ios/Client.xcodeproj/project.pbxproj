@@ -2514,6 +2514,7 @@
 		91AC51391E1942345F890D9C /* WebAppPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56DB507D0D76C2BD886B36C0 /* WebAppPresenter.swift */; };
 		81323D8B572FF0E19C207187 /* WebAppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */; };
 		2A8670AC7F635C7CFEF8BF22 /* GeckoRuntimePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = E374153533A66ABAB4D913B2 /* GeckoRuntimePreferences.swift */; };
+		4468845C6EE664F8CA04A8B4 /* GeckoExternalApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9B260FC6E1246566DDFF87 /* GeckoExternalApps.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12785,6 +12786,7 @@
 		56DB507D0D76C2BD886B36C0 /* WebAppPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebAppPresenter.swift"; path = "../GeckoEngine/WebApps/WebAppPresenter.swift"; sourceTree = SOURCE_ROOT; };
 		EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebAppViewController.swift"; path = "../GeckoEngine/WebApps/WebAppViewController.swift"; sourceTree = SOURCE_ROOT; };
 		E374153533A66ABAB4D913B2 /* GeckoRuntimePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoRuntimePreferences.swift"; path = "../GeckoEngine/GeckoRuntimePreferences.swift"; sourceTree = SOURCE_ROOT; };
+		7A9B260FC6E1246566DDFF87 /* GeckoExternalApps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoExternalApps.swift"; path = "../GeckoEngine/GeckoExternalApps.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18446,6 +18448,7 @@
 				56DB507D0D76C2BD886B36C0 /* WebAppPresenter.swift */,
 				EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */,
 				E374153533A66ABAB4D913B2 /* GeckoRuntimePreferences.swift */,
+				7A9B260FC6E1246566DDFF87 /* GeckoExternalApps.swift */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21530,6 +21533,7 @@
 				91AC51391E1942345F890D9C /* WebAppPresenter.swift in Sources */,
 				81323D8B572FF0E19C207187 /* WebAppViewController.swift in Sources */,
 				2A8670AC7F635C7CFEF8BF22 /* GeckoRuntimePreferences.swift in Sources */,
+				4468845C6EE664F8CA04A8B4 /* GeckoExternalApps.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -31335,9 +31339,9 @@
 				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", "$(GECKO_BROWSER)/GeckoView", "$(GECKO_BROWSER)/GeckoView/Runtime", "$(GECKO_BROWSER)/GeckoView/Support", "$(GECKO_BROWSER)/Helper", "$(GECKO_BROWSER)/Reynard/Bridging", "$(GECKO_BROWSER)/Reynard/JIT", "$(GECKO_BROWSER)/Reynard/JIT/RPPairing", "$(GECKO_BROWSER)/Reynard/Shared", );
 				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Beta;
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				ASSETCATALOG_OTHER_FLAGS = "--enable-icon-stack-fallback-generation=disabled";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
@@ -32622,9 +32626,9 @@
 				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", "$(GECKO_BROWSER)/GeckoView", "$(GECKO_BROWSER)/GeckoView/Runtime", "$(GECKO_BROWSER)/GeckoView/Support", "$(GECKO_BROWSER)/Helper", "$(GECKO_BROWSER)/Reynard/Bridging", "$(GECKO_BROWSER)/Reynard/JIT", "$(GECKO_BROWSER)/Reynard/JIT/RPPairing", "$(GECKO_BROWSER)/Reynard/Shared", );
 				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				ASSETCATALOG_OTHER_FLAGS = "--enable-icon-stack-fallback-generation=disabled";
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
@@ -32949,9 +32953,9 @@
 				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", "$(GECKO_BROWSER)/GeckoView", "$(GECKO_BROWSER)/GeckoView/Runtime", "$(GECKO_BROWSER)/GeckoView/Support", "$(GECKO_BROWSER)/Helper", "$(GECKO_BROWSER)/Reynard/Bridging", "$(GECKO_BROWSER)/Reynard/JIT", "$(GECKO_BROWSER)/Reynard/JIT/RPPairing", "$(GECKO_BROWSER)/Reynard/Shared", );
 				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Developer;
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				ASSETCATALOG_OTHER_FLAGS = "--enable-icon-stack-fallback-generation=disabled";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
@@ -33279,9 +33283,9 @@
 				FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(PROJECT_DIR)/../../build/gecko-frameworks", );
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", "$(GECKO_BROWSER)/GeckoView", "$(GECKO_BROWSER)/GeckoView/Runtime", "$(GECKO_BROWSER)/GeckoView/Support", "$(GECKO_BROWSER)/Helper", "$(GECKO_BROWSER)/Reynard/Bridging", "$(GECKO_BROWSER)/Reynard/JIT", "$(GECKO_BROWSER)/Reynard/JIT/RPPairing", "$(GECKO_BROWSER)/Reynard/Shared", );
 				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Beta;
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				ASSETCATALOG_OTHER_FLAGS = "--enable-icon-stack-fallback-generation=disabled";
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
@@ -33826,9 +33830,9 @@
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/include", "$(GECKO_DIST)/include/GeckoView", "$(GECKO_BROWSER)/GeckoView", "$(GECKO_BROWSER)/GeckoView/Runtime", "$(GECKO_BROWSER)/GeckoView/Support", "$(GECKO_BROWSER)/Helper", "$(GECKO_BROWSER)/Reynard/Bridging", "$(GECKO_BROWSER)/Reynard/JIT", "$(GECKO_BROWSER)/Reynard/JIT/RPPairing", "$(GECKO_BROWSER)/Reynard/Shared", );
 				LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(GECKO_DIST)/bin", );
 				OTHER_LDFLAGS = ("$(inherited)", "$(GECKO_DIST)/bin/XUL", "-lmozglue", "-lnss3", "-lfreebl3", "-lsoftokn3", "-llgpllibs", "-lmozavcodec", );
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon_Alt_Color_Blue AppIcon_Alt_Color_Cyan AppIcon_Alt_Color_Green AppIcon_Alt_Color_Orange AppIcon_Alt_Color_Pink AppIcon_Alt_Color_Purple AppIcon_Alt_Color_Red AppIcon_Alt_Color_Yellow AppIcon_Alt_Gradient_BlueHour AppIcon_Alt_Gradient_GoldenHour AppIcon_Alt_Gradient_Twilight AppIcon_Alt_Gradient_Sunset AppIcon_Alt_Gradient_Sunrise AppIcon_Alt_Gradient_NorthernLights AppIcon_Alt_Gradient_Midnight AppIcon_Alt_Gradient_Midday AppIcon_Alt_DarkPurple";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_Developer;
-				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				ASSETCATALOG_OTHER_FLAGS = "--enable-icon-stack-fallback-generation=disabled";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;

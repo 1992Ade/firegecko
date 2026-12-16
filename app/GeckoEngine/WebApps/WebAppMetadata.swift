@@ -3,10 +3,12 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
 import Foundation
+import GeckoView
 import UIKit
 
 /// Name, icon and colors for a web app, found the way Safari does: the web app
-/// manifest first, then `apple-touch-icon`, then the favicon, then a letter.
+/// `apple-touch-icon` first (made for iOS home screens), then the web app
+/// manifest's icons, then the favicon, then a letter.
 @MainActor
 struct WebAppMetadata {
     var name: String
@@ -34,10 +36,10 @@ struct WebAppMetadata {
         let theme = (manifest?["theme_color"] as? String) ?? page.themeColor
         let background = manifest?["background_color"] as? String
 
-        var candidates: [IconCandidate] = Self.manifestIcons(manifest)
-        candidates += page.touchIcons
+        var candidates: [IconCandidate] = page.touchIcons.map { $0.with(bonus: 2000) }
+        candidates += Self.manifestIcons(manifest).map { $0.with(bonus: $0.maskable ? 1000 : 0) }
         candidates += page.icons
-        if let host = pageURL.host, let scheme = pageURL.scheme,
+        if candidates.isEmpty, let host = pageURL.host, let scheme = pageURL.scheme,
            let favicon = URL(string: "\(scheme)://\(host)/favicon.ico") {
             candidates.append(IconCandidate(url: favicon, size: 32, maskable: false))
         }
@@ -66,12 +68,19 @@ struct WebAppMetadata {
         let url: URL
         let size: Int
         let maskable: Bool
+        var bonus = 0
+
+        func with(bonus: Int) -> IconCandidate {
+            var copy = self
+            copy.bonus = bonus
+            return copy
+        }
 
         /// Large icons first; very large ones lose a little so a 512 px icon
         /// is preferred over a 2000 px one.
         var score: Int {
             let fitted = size >= 180 ? 1000 - min(size - 180, 800) / 10 : size
-            return fitted + (maskable ? 0 : 5)
+            return fitted + bonus
         }
     }
 
@@ -111,13 +120,28 @@ struct WebAppMetadata {
             fill.setFill()
             UIRectFill(CGRect(x: 0, y: 0, width: side, height: side))
             let small = image.size.width * image.scale < 96
-            let inset: CGFloat = maskable ? 0 : (small ? side * 0.22 : 0)
+            // Round or transparent logos (common in manifests) get a margin,
+            // as Safari does, instead of touching the icon's edges.
+            let inset: CGFloat = maskable ? 0 : (small ? side * 0.22 : (Self.hasTransparentCorners(image) ? side * 0.12 : 0))
             let box = CGRect(x: inset, y: inset, width: side - inset * 2, height: side - inset * 2)
             let ratio = min(box.width / image.size.width, box.height / image.size.height)
             let size = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
             image.draw(in: CGRect(x: box.midX - size.width / 2, y: box.midY - size.height / 2,
                                   width: size.width, height: size.height))
         }
+    }
+
+    private static func hasTransparentCorners(_ image: UIImage) -> Bool {
+        guard let cgImage = image.cgImage, cgImage.alphaInfo != .none, cgImage.alphaInfo != .noneSkipLast,
+              cgImage.alphaInfo != .noneSkipFirst else { return false }
+        let side = 16
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        guard let context = CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8,
+                                      bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: side, height: side))
+        let corners = [0, side - 1, side * (side - 1), side * side - 1]
+        return corners.contains { pixels[$0 * 4 + 3] < 128 }
     }
 
     static func letterIcon(for name: String, color: String?) -> UIImage {
@@ -141,13 +165,30 @@ struct WebAppMetadata {
 
     // MARK: - Helpers
 
+    /// Fetched through Gecko's own network stack, with the same user agent and
+    /// cookies as the page: bot protections (DataDome, Cloudflare) flag
+    /// requests that look like another client from the same address.
     private static func download(_ url: URL) async -> Data? {
-        var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1",
-                         forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { return nil }
-        return data
+        var request = WebRequest(uri: url.absoluteString)
+        if let userAgent = GeckoWebsiteMode.setting(for: url, desktop: false).userAgentOverride {
+            request.header("User-Agent", userAgent)
+        }
+        guard let response = try? await GeckoWebExecutor.fetch(request),
+              response.statusCode < 400, let body = response.body else { return nil }
+        nonisolated(unsafe) let stream = body
+        return await Task.detached(priority: .userInitiated) { () -> Data? in
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 32 * 1024)
+            while data.count < 8 * 1024 * 1024 {
+                let count = stream.read(&buffer, maxLength: buffer.count)
+                if count < 0 { return nil }
+                if count == 0 { break }
+                data.append(buffer, count: count)
+            }
+            return data
+        }.value
     }
 
     private static func resolve(_ manifest: [String: Any], relativeTo base: URL) -> [String: Any] {

@@ -3,65 +3,62 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
 import Foundation
-import Network
 import UIKit
 
 /// Puts a web app on the home screen as a tiny app of its own, installed by
 /// TrollStore. The tiny app only opens `firegecko-webapp://open?id=…`, and
 /// FireGecko shows the site full screen in the web app's own context.
+///
+/// FireGecko runs TrollStore's own installer (`trollstorehelper install`) as
+/// root, like TrollStore does. `apple-magnifier://install` is not used: on
+/// devices where the Magnifier app was removed, iOS sends that link to the App
+/// Store instead of TrollStore.
 @MainActor
 enum WebAppInstaller {
     static let urlScheme = "firegecko-webapp"
 
     enum Outcome {
-        case openedTrollStore
+        case installed
         case needsManualInstall(URL)
     }
 
     static func install(_ app: WebApp, icon: UIImage) async throws -> Outcome {
         let ipa = try buildPackage(for: app, icon: icon)
-        let server = try LocalFileServer(file: ipa)
-        let port = try await server.start()
-        guard let source = URL(string: "http://127.0.0.1:\(port)/\(ipa.lastPathComponent)"),
-              var components = URLComponents(string: "apple-magnifier://install") else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        components.queryItems = [URLQueryItem(name: "url", value: source.absoluteString)]
-        guard let installURL = components.url else { throw CocoaError(.fileWriteUnknown) }
-
-        // TrollStore downloads the package while FireGecko is in the background.
-        let background = BackgroundTask(server: server)
-        let opened = await UIApplication.shared.open(installURL)
-        guard opened else {
-            background.finish()
-            return .needsManualInstall(ipa)
-        }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 120 * 1_000_000_000)
-            background.finish()
-        }
-        return .openedTrollStore
+        guard let helper = trollStoreHelperPath() else { return .needsManualInstall(ipa) }
+        let path = ipa.path
+        let status = await Task.detached(priority: .userInitiated) {
+            spawnRoot(helper, ["install", path])
+        }.value
+        return status == 0 ? .installed : .needsManualInstall(ipa)
     }
 
-    /// Keeps the app running in the background while TrollStore downloads.
-    @MainActor
-    private final class BackgroundTask {
-        private var identifier = UIBackgroundTaskIdentifier.invalid
-        private let server: LocalFileServer
+    static func uninstall(_ app: WebApp) async -> Bool {
+        guard let helper = trollStoreHelperPath() else { return false }
+        let identifier = app.bundleIdentifier
+        let status = await Task.detached(priority: .userInitiated) {
+            spawnRoot(helper, ["uninstall", identifier])
+        }.value
+        return status == 0
+    }
 
-        init(server: LocalFileServer) {
-            self.server = server
-            identifier = UIApplication.shared.beginBackgroundTask { [weak self] in
-                MainActor.assumeIsolated { self?.finish() }
+    /// TrollStore (in an app container) or TrollStore Lite (jailbreak app).
+    static func trollStoreHelperPath() -> String? {
+        let fileManager = FileManager.default
+        let candidates = [
+            "/var/jb/Applications/TrollStoreLite.app/trollstorehelper",
+            "/Applications/TrollStoreLite.app/trollstorehelper",
+        ]
+        if let found = candidates.first(where: { fileManager.isExecutableFile(atPath: $0) }) {
+            return found
+        }
+        let containers = "/var/containers/Bundle/Application"
+        for uuid in (try? fileManager.contentsOfDirectory(atPath: containers)) ?? [] {
+            for name in ["TrollStore.app", "TrollStoreLite.app"] {
+                let helper = "\(containers)/\(uuid)/\(name)/trollstorehelper"
+                if fileManager.isExecutableFile(atPath: helper) { return helper }
             }
         }
-
-        func finish() {
-            server.stop()
-            guard identifier != .invalid else { return }
-            UIApplication.shared.endBackgroundTask(identifier)
-            identifier = .invalid
-        }
+        return nil
     }
 
     // MARK: - Package
@@ -191,77 +188,5 @@ enum CRC32 {
         var crc: UInt32 = 0xFFFFFFFF
         for byte in data { crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
         return crc ^ 0xFFFFFFFF
-    }
-}
-
-// MARK: - Local server
-
-/// Serves one file over HTTP on the loopback interface, for TrollStore's
-/// `apple-magnifier://install?url=` to download.
-final class LocalFileServer: @unchecked Sendable {
-    private let file: URL
-    private let listener: NWListener
-    private let queue = DispatchQueue(label: "org.firegecko.webapp-server")
-
-    init(file: URL) throws {
-        self.file = file
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: .any)
-        listener = try NWListener(using: parameters)
-    }
-
-    func start() async throws -> UInt16 {
-        listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
-        return try await withCheckedThrowingContinuation { continuation in
-            let once = Once()
-            listener.stateUpdateHandler = { [weak self] state in
-                switch state {
-                case .ready:
-                    guard once.claim() else { return }
-                    continuation.resume(returning: self?.listener.port?.rawValue ?? 0)
-                case .failed(let error):
-                    guard once.claim() else { return }
-                    continuation.resume(throwing: error)
-                default:
-                    break
-                }
-            }
-            listener.start(queue: queue)
-        }
-    }
-
-    func stop() {
-        listener.cancel()
-    }
-
-    private final class Once: @unchecked Sendable {
-        private var claimed = false
-        private let lock = NSLock()
-
-        func claim() -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            guard !claimed else { return false }
-            claimed = true
-            return true
-        }
-    }
-
-    private func serve(_ connection: NWConnection) {
-        connection.start(queue: queue)
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { [file] data, _, _, _ in
-            let request = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            let isHead = request.hasPrefix("HEAD ")
-            guard let body = try? Data(contentsOf: file) else {
-                let response = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
-                return
-            }
-            let header = "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
-                + "Content-Length: \(body.count)\r\nConnection: close\r\n\r\n"
-            var response = Data(header.utf8)
-            if !isHead { response.append(body) }
-            connection.send(content: response, completion: .contentProcessed { _ in connection.cancel() })
-        }
     }
 }

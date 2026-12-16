@@ -91,7 +91,7 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
         noteLabel.textColor = .secondaryLabel
         noteLabel.numberOfLines = 0
         noteLabel.text = fgLocalized(
-            "TrollStore installs the icon on your home screen, no respring needed. The site opens full screen, "
+            "TrollStore installs the icon on your Home Screen, no respring needed. The site opens full screen, "
                 + "separate from the browser: its own cookies, sign-ins and history.",
             "TrollStore installe l’icône sur l’écran d’accueil, sans respring. Le site s’ouvre en plein écran, "
                 + "séparé du navigateur : cookies, connexions et historique à part."
@@ -166,8 +166,8 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
         Task { [weak self] in
             do {
                 switch try await WebAppInstaller.install(app, icon: metadata.icon) {
-                case .openedTrollStore:
-                    self?.onFinish()
+                case .installed:
+                    self?.showInstalled(app.name)
                 case .needsManualInstall(let ipa):
                     self?.offerManualInstall(ipa)
                 }
@@ -177,13 +177,24 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
         }
     }
 
+    private func showInstalled(_ name: String) {
+        spinner.stopAnimating()
+        let alert = UIAlertController(
+            title: fgLocalized("Added to Home Screen", "Ajoutée à l’écran d’accueil"),
+            message: fgLocalized("“\(name)” is on your Home Screen.", "« \(name) » est sur ton écran d’accueil."),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in self?.onFinish() })
+        present(alert, animated: true)
+    }
+
     private func offerManualInstall(_ ipa: URL) {
         spinner.stopAnimating()
         let alert = UIAlertController(
-            title: fgLocalized("TrollStore not found", "TrollStore introuvable"),
+            title: fgLocalized("Install with TrollStore", "Installer avec TrollStore"),
             message: fgLocalized(
-                "Share the web app’s package to TrollStore to install it.",
-                "Partage le paquet de la web app vers TrollStore pour l’installer."
+                "FireGecko couldn’t install it by itself. Share the web app’s package to TrollStore to install it.",
+                "FireGecko n’a pas pu l’installer lui-même. Partage le paquet de la web app vers TrollStore pour l’installer."
             ),
             preferredStyle: .alert
         )

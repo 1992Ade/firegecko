@@ -34,20 +34,8 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
             handleSpecialSchemeNavigation(url: url, tab: tab)
         default:
             let blockExternalApps = profile.prefs.boolForKey(PrefsKeys.BlockOpeningExternalApps) ?? false
-            guard !blockExternalApps, isUserGesture else { break }
-            if scheme == "intent", let intent = AndroidIntentURL(url) {
-                // Sites send Android intent links because FireGecko presents itself
-                // as Firefox for Android: open the app if it is installed, else
-                // the fallback page.
-                var opened = false
-                if let appURL = intent.appURL { opened = await UIApplication.shared.open(appURL) }
-                if !opened, let fallback = intent.fallbackURL {
-                    webView.load(URLRequest(url: fallback))
-                }
-            } else {
-                // canOpenURL only answers for schemes listed in Info.plist, so just try.
-                _ = await UIApplication.shared.open(url)
-            }
+            guard !blockExternalApps else { break }
+            await GeckoExternalApps.open(url, from: self) { webView.load(URLRequest(url: $0)) }
         }
         return false
     }
@@ -170,23 +158,3 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
     }
 }
 
-/// `intent://host/path#Intent;scheme=tg;package=…;S.browser_fallback_url=…;end`
-struct AndroidIntentURL {
-    let appURL: URL?
-    let fallbackURL: URL?
-
-    init?(_ url: URL) {
-        let string = url.absoluteString
-        guard string.lowercased().hasPrefix("intent:"),
-              let hashIndex = string.firstIndex(of: "#") else { return nil }
-        let target = String(string[string.index(string.startIndex, offsetBy: "intent:".count)..<hashIndex])
-        var fields: [String: String] = [:]
-        for part in string[string.index(after: hashIndex)...].split(separator: ";") {
-            let pair = part.split(separator: "=", maxSplits: 1).map(String.init)
-            if pair.count == 2 { fields[pair[0]] = pair[1].removingPercentEncoding ?? pair[1] }
-        }
-        appURL = fields["scheme"].flatMap { URL(string: "\($0):\(target)") }
-        fallbackURL = fields["S.browser_fallback_url"].flatMap { URL(string: $0) }
-            .flatMap { ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil }
-    }
-}

@@ -45,6 +45,17 @@ $PLIST_BUDDY -c "Set :AppIdentifierPrefix FIREGECKO" "$APP/Info.plist" 2>/dev/nu
 	|| $PLIST_BUDDY -c "Add :AppIdentifierPrefix string FIREGECKO" "$APP/Info.plist"
 $PLIST_BUDDY -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
 
+# FireGecko's own version (Firefox's version number stays in the build only).
+FIREGECKO_VERSION="1.1.0"
+FIREGECKO_BUILD="${GITHUB_RUN_NUMBER:-1}"
+for plist in "$APP/Info.plist" "$APP/PlugIns/$HELPER/Info.plist"; do
+	$PLIST_BUDDY -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" "$plist"
+	$PLIST_BUDDY -c "Set :CFBundleVersion $FIREGECKO_BUILD" "$plist"
+done
+
+# "Firefox" in the interface's localized strings becomes "FireGecko".
+python3 "$ROOT_DIR/tools/firegecko/rebrand_strings.py" "$APP"
+
 # Debug symbols are not needed on device.
 find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' -o -perm -u+x \) | while read -r file; do
 	if file "$file" | grep -q 'Mach-O'; then

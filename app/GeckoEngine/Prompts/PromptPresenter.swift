@@ -416,11 +416,12 @@ final class PromptPresenter: PromptPresenting {
             return nil
         }
         
-        if session.isAddonPopup {
-            return (geckoView, rect)
-        }
-        
-        return (geckoView, geckoView.convert(rect, from: window.screen.coordinateSpace))
+        _ = window
+        // Gecko gives the element's rect relative to its own view. Reynard's
+        // view fills the screen, so converting from screen coordinates was the
+        // same; under Firefox's address bar it moved the anchor up by the
+        // toolbar height.
+        return (geckoView, rect)
     }
     
     // MARK: - Helpers

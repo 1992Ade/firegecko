@@ -389,8 +389,8 @@ class AppSettingsTableViewController: SettingsTableViewController,
             )
         }
 
-        // For users whose devices support alternate app icons, add the App Icon setting
-        if UIApplication.shared.supportsAlternateIcons {
+        // FireGecko ships a single app icon: Firefox's alternate icons were removed.
+        if UIApplication.shared.supportsAlternateIcons, false {
             generalSettings.append(
                 AppIconSetting(
                     theme: currentTheme(),
