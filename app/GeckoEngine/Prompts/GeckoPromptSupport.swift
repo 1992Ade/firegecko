@@ -29,3 +29,16 @@ extension UIApplication {
         return controller
     }
 }
+
+extension UIColor {
+    convenience init?(hexString: String) {
+        self.init(cssHex: hexString.hasPrefix("#") ? hexString : "#" + hexString)
+    }
+
+    func toHexString() -> String {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return "#000000" }
+        return String(format: "#%02x%02x%02x",
+                      Int((red * 255).rounded()), Int((green * 255).rounded()), Int((blue * 255).rounded()))
+    }
+}

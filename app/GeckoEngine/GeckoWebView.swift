@@ -102,7 +102,7 @@ class GeckoWebView: UIView {
         didSet { updateNavigationGestures() }
     }
     /// The page's processed web app manifest, if it has one.
-    private(set) var webAppManifest: [String: Any]?
+    fileprivate(set) var webAppManifest: [String: Any]?
     /// Desktop site requested for this tab; applied on the next load.
     var prefersDesktopSite = false
     private var navigationGestures: [UIScreenEdgePanGestureRecognizer] = []

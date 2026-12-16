@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
-import Darwin
 import UIKit
 
 /// Shows web apps full screen, in a window above the browser.
@@ -19,15 +18,23 @@ final class WebAppPresenter {
     private var controllers: [String: WebAppViewController] = [:]
     private var lastOpen = Date.distantPast
     private var lockedWhileShowing = false
-    private var lockToken: Int32 = 0
-
     private init() {
-        notify_register_dispatch("com.apple.springboard.lockcomplete", &lockToken, .main) { _ in
-            MainActor.assumeIsolated {
-                let presenter = WebAppPresenter.shared
-                if presenter.isShowing { presenter.lockedWhileShowing = true }
-            }
-        }
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            nil,
+            { _, _, _, _, _ in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { WebAppPresenter.shared.deviceDidLock() }
+                }
+            },
+            "com.apple.springboard.lockcomplete" as CFString,
+            nil,
+            .deliverImmediately
+        )
+    }
+
+    private func deviceDidLock() {
+        if isShowing { lockedWhileShowing = true }
     }
 
     var isShowing: Bool { window.map { !$0.isHidden } ?? false }
