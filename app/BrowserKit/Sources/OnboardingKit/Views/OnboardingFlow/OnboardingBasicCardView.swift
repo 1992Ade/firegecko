@@ -45,6 +45,7 @@ struct OnboardingBasicCardView<ViewModel: OnboardingCardInfoModelProtocol>: Them
             VStack {
                 titleView
                     .padding(.top, UX.CardView.titleCompactTopPadding)
+                    .padding(.horizontal, 8)
 
                 Spacer(minLength: UX.CardView.minContentSpacing)
                 VStack(spacing: UX.CardView.contentSpacing) {
@@ -81,7 +82,7 @@ struct OnboardingBasicCardView<ViewModel: OnboardingCardInfoModelProtocol>: Them
     @ViewBuilder
     func imageView(availableHeight: CGFloat) -> some View {
         if let img = viewModel.image {
-            let imgHeight = min(img.size.height, availableHeight * 0.4)
+            let imgHeight = min(img.size.height, availableHeight * 0.35)
             Image(uiImage: img)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
@@ -97,6 +98,8 @@ struct OnboardingBasicCardView<ViewModel: OnboardingCardInfoModelProtocol>: Them
             .foregroundColor(theme.colors.textSecondary.color)
             .multilineTextAlignment(UX.CardView.textAlignment())
             .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 8)
             .accessibility(identifier: "\(viewModel.a11yIdRoot)DescriptionLabel")
     }
 

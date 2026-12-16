@@ -246,3 +246,26 @@ split into three jobs that hand over a checkpoint, so none hits the six-hour job
 limit.
 
 Where: `.github/workflows/build.yml`, `build-gecko.yml`.
+
+### Site isolation (Fission) off on iOS
+*Checked: not yet (next FireGecko build).*
+
+`fission.autostart` defaults to true in StaticPrefList.yaml and nothing turns
+it off for iOS, so each site gets its own content process. GeckoView for
+Android only enables it when the app asks. On iOS a process launch means an
+extension process plus a JIT attach, which is the slow first load of a site
+users report, and memory grows per site. FireGecko sets
+`fission.autostart = false`, `dom.ipc.processCount = 3` and
+`dom.ipc.keepProcessesAlive.web = 1` in mobile.js. Cross-origin iframes then
+render in the page's process, which may also fix corners of cookie dialogs
+shown in cross-origin iframes, to be confirmed.
+
+Where: `patches/mobile/ios/app/mobile.js.patch`.
+
+### Content process warm-up at launch
+*Checked: not yet (next FireGecko build).*
+
+A hidden session loads about:blank 0.8 s after launch and closes after 20 s,
+so the first page does not wait for a content process.
+
+Where: `app/GeckoEngine/GeckoWarmup.swift`.

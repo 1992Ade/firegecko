@@ -107,6 +107,7 @@ class SceneDelegate: UIResponder,
         // when 2+ windows are open.
         MergeWindowsQuickActionController().update()
         WebAppPresenter.shared.sceneDidBecomeActive()
+        GeckoWarmup.start()
     }
 
     // MARK: - Transitioning to Background

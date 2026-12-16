@@ -1,8 +1,7 @@
 diff --git a/mobile/ios/app/mobile.js b/mobile/ios/app/mobile.js
-index e835b1c33d86..df2ef4438bee 100644
 --- a/mobile/ios/app/mobile.js
 +++ b/mobile/ios/app/mobile.js
-@@ -3,19 +3,120 @@
+@@ -3,19 +3,129 @@
  // License, v. 2.0. If a copy of the MPL was not distributed with this
  // file, You can obtain one at http://mozilla.org/MPL/2.0/.
  
@@ -15,6 +14,15 @@ index e835b1c33d86..df2ef4438bee 100644
 +
 +// Enable prelaunching of content processes.
 +pref("dom.ipc.processPrelaunch.enabled", true);
++
++// FireGecko: no site isolation (Fission), as in GeckoView for Android unless
++// the app turns it on. On iOS every new content process is an extension
++// process that also needs the JIT attached, so a process per site made the
++// first load of each site slow and used much more memory. Web pages share a
++// few content processes instead, and one is kept alive and one prelaunched.
++pref("fission.autostart", false);
++pref("dom.ipc.processCount", 3);
++pref("dom.ipc.keepProcessesAlive.web", 1);
 +
 +// Enable meta-viewport support for font inflation code
 +pref("dom.meta-viewport.enabled", true);

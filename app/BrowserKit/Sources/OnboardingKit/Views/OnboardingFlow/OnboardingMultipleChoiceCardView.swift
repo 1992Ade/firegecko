@@ -79,7 +79,7 @@ struct OnboardingMultipleChoiceCardView<ViewModel: OnboardingCardInfoModelProtoc
             .accessibility(identifier: "\(viewModel.a11yIdRoot)TitleLabel")
             .accessibility(addTraits: .isHeader)
             .if(sizeCategory <= .extraExtraLarge) { view in
-                view.frame(height: UX.CardView.titleAlignmentMinHeightPadding, alignment: .topLeading)
+                view.frame(minHeight: UX.CardView.titleAlignmentMinHeightPadding, alignment: .top)
             }
             .fixedSize(horizontal: false, vertical: true)
     }

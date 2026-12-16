@@ -162,6 +162,17 @@ class GeckoWebView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        // A closed tab or web app must close its Gecko window too: otherwise
+        // its page keeps running in a content process (scripts, timers,
+        // memory) for as long as FireGecko runs. Reynard closes its sessions
+        // the same way when a tab is closed.
+        nonisolated(unsafe) let session = geckoSession
+        DispatchQueue.main.async {
+            if session.isOpen() { session.close() }
+        }
+    }
+
     /// Opens the Gecko window and shows it; `windowId` is set when Gecko asked
     /// for this view as a new window (target=_blank / window.open).
     func openSessionIfNeeded() {

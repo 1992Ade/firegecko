@@ -30,6 +30,23 @@ Not copied on purpose: Android's fling physics (`apz.fling_*`,
 iOS scrolling; anything about Android media decoders, SurfaceControl or
 Widevine.
 
+## Engine prefs (FireGecko's mobile.js, needs an engine rebuild)
+
+| Pref | FireGecko | Why |
+|---|---|---|
+| `fission.autostart` | false | Site isolation puts every site in its own content process. GeckoView only turns it on when the app asks (`GeckoRuntimeSettings.fissionEnabled`); on iOS each process is an extension process that also needs the JIT attached, so the first load of every new site waited for one, and memory grew with each site. |
+| `dom.ipc.processCount` | 3 | Without Fission, web pages share a few content processes. |
+| `dom.ipc.keepProcessesAlive.web` | 1 | Set before startup too, so the first process is never thrown away. |
+
+## App side
+
+- **Warm-up** (`GeckoWarmup.swift`): right after launch, while the home page
+  is shown, a hidden session loads about:blank, which starts a content process
+  and applies FireGecko's prefs; it closes after 20 s and the process stays for
+  the first page. Firefox for Android does the same with a speculative session.
+- **Closed tabs close their Gecko window** (`GeckoWebView.deinit`). Before,
+  a closed tab or web app kept its page running in Gecko.
+
 ## Static prefs already handled by Reynard
 
 Reynard's `StaticPrefList.yaml.patch` already extends many Android or macOS
@@ -40,10 +57,10 @@ low-power threads, write-protected JIT code in content processes.
 ## To look at next (engine side)
 
 - **Startup.** Several users report ~5 s of unresponsive UI after launch
-  (Reynard #335, and on FireGecko). Measure where the time goes: Gecko
-  initialisation, JIT attach per process, profile and database setup. Reynard
-  just reduced database stalls at startup (`d56ec6bd`) and replaced its jetsam
-  control with RunningBoard assertions (`b411cff4`).
+  (Reynard #284, #335). Reynard's latest engine commits (database stalls at
+  startup `d56ec6bd`, RunningBoard instead of jetsam control `b411cff4`) are in;
+  the warm-up and Fission change above address the slow first page. Next:
+  measure what remains.
 - **Text input.** Reynard now caches the text input state sent by the content
   process (`d7786e93`), which removes main-thread stalls while a field has focus.
 - **reCAPTCHA and bot checks.** Gecko on iOS announces itself as Firefox for
@@ -51,5 +68,5 @@ low-power threads, write-protected JIT code in content processes.
   Check which ones disagree and align them.
 - **WebGL 2 on older GPUs** (Reynard #534).
 
-These come with the next Gecko rebuild, together with Reynard's latest engine
-commits and the "clear data without touching web apps" change.
+Reynard's latest engine commits and the "clear data without touching web
+apps" change are in the current engine build.

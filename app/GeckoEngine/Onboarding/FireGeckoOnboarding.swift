@@ -69,7 +69,7 @@ enum FireGeckoOnboarding {
             // A shorter title and no description: Firefox's text ran over the pictures.
             cards.append(OnboardingKitCardInfoModel(
                 cardType: toolbar.cardType, name: toolbar.name, order: 20,
-                title: fgLocalized("Address bar at the top or bottom?", "Barre d’adresse en haut ou en bas ?"),
+                title: fgLocalized("Where should the address bar go?", "Où placer la barre d’adresse ?"),
                 body: "",
                 buttons: OnboardingButtons(primary: next),
                 multipleChoiceButtons: toolbar.multipleChoiceButtons,

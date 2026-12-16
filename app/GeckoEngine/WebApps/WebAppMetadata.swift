@@ -18,15 +18,51 @@ struct WebAppMetadata {
     var backgroundColor: String?
     var icon: UIImage
 
+    /// Requests made outside Gecko are what bot protections (DataDome,
+    /// Akamai…) flag: a browser user agent over Apple's network stack does not
+    /// match its TLS fingerprint, and the address is then challenged, also in
+    /// the new web app's empty cookie jar. So FireGecko asks as little as
+    /// possible, as itself: the site's standard home screen icon first (a
+    /// static image, as Safari does), the manifest Gecko already read, and
+    /// the page itself only when neither gives an icon.
     static func fetch(pageURL: URL, pageTitle: String?, geckoManifest: [String: Any]?) async -> WebAppMetadata {
-        let html = await Self.download(pageURL).flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) } ?? ""
-        let page = HTMLHead(html: html, baseURL: pageURL)
-
         var manifest = geckoManifest
-        if manifest == nil, let manifestURL = page.manifestURL,
-           let data = await Self.download(manifestURL),
-           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            manifest = Self.resolve(json, relativeTo: manifestURL)
+        var page = HTMLHead(html: "", baseURL: pageURL)
+        var icon: UIImage?
+        var iconFromPage = false
+
+        func firstIcon(_ candidates: [IconCandidate], background: String?) async -> UIImage? {
+            for candidate in candidates.sorted(by: { $0.score > $1.score }) {
+                if let data = await Self.download(candidate.url), let image = UIImage(data: data), image.size.width >= 16 {
+                    return Self.homeScreenIcon(from: image, maskable: candidate.maskable, background: background)
+                }
+            }
+            return nil
+        }
+
+        var rootIcons: [IconCandidate] = []
+        if let host = pageURL.host, let scheme = pageURL.scheme {
+            for name in ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"] {
+                if let url = URL(string: "\(scheme)://\(host)/\(name)") {
+                    rootIcons.append(IconCandidate(url: url, size: 180, maskable: false, bonus: 2000))
+                }
+            }
+        }
+        let manifestBackground = (manifest?["background_color"] as? String) ?? (manifest?["theme_color"] as? String)
+        icon = await firstIcon(rootIcons, background: manifestBackground)
+        if icon == nil {
+            icon = await firstIcon(Self.manifestIcons(manifest).map { $0.with(bonus: $0.maskable ? 1000 : 0) },
+                                   background: manifestBackground)
+        }
+        if icon == nil || manifest == nil {
+            let html = await Self.download(pageURL).flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) } ?? ""
+            page = HTMLHead(html: html, baseURL: pageURL)
+            iconFromPage = icon == nil
+            if manifest == nil, let manifestURL = page.manifestURL,
+               let data = await Self.download(manifestURL),
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                manifest = Self.resolve(json, relativeTo: manifestURL)
+            }
         }
 
         let fallbackName = page.appleTitle ?? pageTitle ?? page.title ?? pageURL.host ?? "Web App"
@@ -36,20 +72,17 @@ struct WebAppMetadata {
         let theme = (manifest?["theme_color"] as? String) ?? page.themeColor
         let background = manifest?["background_color"] as? String
 
-        var candidates: [IconCandidate] = page.touchIcons.map { $0.with(bonus: 2000) }
-        candidates += Self.manifestIcons(manifest).map { $0.with(bonus: $0.maskable ? 1000 : 0) }
-        candidates += page.icons
-        if candidates.isEmpty, let host = pageURL.host, let scheme = pageURL.scheme,
-           let favicon = URL(string: "\(scheme)://\(host)/favicon.ico") {
-            candidates.append(IconCandidate(url: favicon, size: 32, maskable: false))
-        }
-
-        var icon: UIImage?
-        for candidate in candidates.sorted(by: { $0.score > $1.score }) {
-            if let data = await Self.download(candidate.url), let image = UIImage(data: data), image.size.width >= 16 {
-                icon = Self.homeScreenIcon(from: image, maskable: candidate.maskable, background: background ?? theme)
-                break
+        if iconFromPage {
+            var candidates: [IconCandidate] = page.touchIcons.map { $0.with(bonus: 2000) }
+            if geckoManifest == nil {
+                candidates += Self.manifestIcons(manifest).map { $0.with(bonus: $0.maskable ? 1000 : 0) }
             }
+            candidates += page.icons
+            if candidates.isEmpty, let host = pageURL.host, let scheme = pageURL.scheme,
+               let favicon = URL(string: "\(scheme)://\(host)/favicon.ico") {
+                candidates.append(IconCandidate(url: favicon, size: 32, maskable: false))
+            }
+            icon = await firstIcon(candidates, background: background ?? theme)
         }
 
         return WebAppMetadata(
@@ -165,13 +198,11 @@ struct WebAppMetadata {
 
     // MARK: - Helpers
 
-    /// GeckoWebExecutor responses lost the large icons, so the page and icons
-    /// are fetched with URLSession, presenting the same user agent as the page.
+    /// Plain URLSession requests that say they come from FireGecko: GeckoWebExecutor
+    /// responses lost the large icons, and a browser user agent here would not
+    /// match Apple's network stack (see `fetch`).
     private static func download(_ url: URL) async -> Data? {
         var request = URLRequest(url: url, timeoutInterval: 10)
-        if let userAgent = GeckoWebsiteMode.setting(for: url, desktop: false).userAgentOverride {
-            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        }
         request.setValue(Locale.preferredLanguages.prefix(3).joined(separator: ","), forHTTPHeaderField: "Accept-Language")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { return nil }
