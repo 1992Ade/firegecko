@@ -166,6 +166,7 @@ class GeckoWebView: UIView {
     /// for this view as a new window (target=_blank / window.open).
     func openSessionIfNeeded() {
         guard !geckoSession.isOpen() else { return }
+        GeckoRuntimePreferences.applyOnce()
         geckoSession.open(windowId: pendingWindowId)
         geckoView.session = geckoSession
     }
