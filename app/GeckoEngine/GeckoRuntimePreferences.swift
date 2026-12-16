@@ -44,6 +44,7 @@ enum GeckoRuntimePreferences {
             "privacy.globalprivacycontrol.pbmode.enabled": true,
         ])
 
+        GeckoRuntime.setDefaultPrefs(mobileTuning)
         applyContentBlocking()
         NotificationCenter.default.addObserver(
             forName: .contentBlockerTabSetupRequired, object: nil, queue: .main
@@ -51,6 +52,50 @@ enum GeckoRuntimePreferences {
             MainActor.assumeIsolated { applyContentBlocking() }
         }
     }
+
+    /// Prefs GeckoView sets for Android phones that Reynard's iOS build does not
+    /// (mobile/android/app/geckoview-prefs.js and the ANDROID blocks of
+    /// StaticPrefList.yaml). See docs/GECKO-TUNING.md.
+    private static let mobileTuning: [String: Any] = [
+        // Keep one content process alive and one prelaunched, so opening a page
+        // does not wait for a new process (and its JIT attach).
+        "dom.ipc.keepProcessesAlive.web": 1,
+        "dom.ipc.processPrelaunch.fission.number": 1,
+        // Taps a little beside a small link still hit it.
+        "ui.touch.radius.enabled": true,
+        "ui.touch.radius.topmm": 2,
+        "ui.touch.radius.rightmm": 3,
+        "ui.touch.radius.bottommm": 2,
+        "ui.touch.radius.leftmm": 3,
+        "ui.mouse.radius.enabled": true,
+        // Render more of the page above and below the screen: less blank area
+        // while flinging.
+        "apz.y_skate_size_multiplier": "1.5",
+        "apz.y_stationary_size_multiplier": "1.5",
+        "apz.zoom_animation_duration_ms": 250,
+        "gfx.webrender.low-quality-pinch-zoom": true,
+        "layout.framevisibility.numscrollportwidths": 1,
+        "layout.scroll_fixed_content_into_view_visually": true,
+        "zoom.maxPercent": 400,
+        "widget.double-click.threshold": 4,
+        "widget.double-click.timeout": 500,
+        "widget.double-click.min": 40,
+        // Selection handles behave like on a phone.
+        "layout.accessiblecaret.hapticfeedback": true,
+        "layout.accessiblecaret.always_tilt": true,
+        "layout.accessiblecaret.extend_selection_for_phone_number": true,
+        "layout.accessiblecaret.caret_shown_when_long_tapping_on_empty_content": true,
+        // Memory: fewer cached pages per tab.
+        "browser.sessionhistory.max_entries": 50,
+        "browser.sessionhistory.contentViewerTimeout": 360,
+        // Network and startup.
+        "network.buffer.cache.size": 16384,
+        "network.http.largeKeepaliveFactor": 10,
+        "network.http.keep-alive.timeout": 109,
+        "urlclassifier.delay_prefixes_crc32_check": true,
+        "dom.max_script_run_time": 20,
+        "layout.css.report_errors": false,
+    ]
 
     /// Firefox's Enhanced Tracking Protection setting, applied to Gecko.
     /// Standard blocks the ad, analytics and social tracker lists in every tab
