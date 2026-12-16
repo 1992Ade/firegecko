@@ -2515,6 +2515,7 @@
 		81323D8B572FF0E19C207187 /* WebAppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */; };
 		2A8670AC7F635C7CFEF8BF22 /* GeckoRuntimePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = E374153533A66ABAB4D913B2 /* GeckoRuntimePreferences.swift */; };
 		4468845C6EE664F8CA04A8B4 /* GeckoExternalApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9B260FC6E1246566DDFF87 /* GeckoExternalApps.swift */; };
+		BAB8E52D6C844FCEC664394B /* FireGeckoIntroViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 377A50F1B59BEF650337E4F4 /* FireGeckoIntroViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12787,6 +12788,7 @@
 		EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WebAppViewController.swift"; path = "../GeckoEngine/WebApps/WebAppViewController.swift"; sourceTree = SOURCE_ROOT; };
 		E374153533A66ABAB4D913B2 /* GeckoRuntimePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoRuntimePreferences.swift"; path = "../GeckoEngine/GeckoRuntimePreferences.swift"; sourceTree = SOURCE_ROOT; };
 		7A9B260FC6E1246566DDFF87 /* GeckoExternalApps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoExternalApps.swift"; path = "../GeckoEngine/GeckoExternalApps.swift"; sourceTree = SOURCE_ROOT; };
+		377A50F1B59BEF650337E4F4 /* FireGeckoIntroViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FireGeckoIntroViewController.swift"; path = "../GeckoEngine/Onboarding/FireGeckoIntroViewController.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18449,6 +18451,7 @@
 				EDEB2E0F7FF562967388F969 /* WebAppViewController.swift */,
 				E374153533A66ABAB4D913B2 /* GeckoRuntimePreferences.swift */,
 				7A9B260FC6E1246566DDFF87 /* GeckoExternalApps.swift */,
+				377A50F1B59BEF650337E4F4 /* FireGeckoIntroViewController.swift */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21534,6 +21537,7 @@
 				81323D8B572FF0E19C207187 /* WebAppViewController.swift in Sources */,
 				2A8670AC7F635C7CFEF8BF22 /* GeckoRuntimePreferences.swift in Sources */,
 				4468845C6EE664F8CA04A8B4 /* GeckoExternalApps.swift in Sources */,
+				BAB8E52D6C844FCEC664394B /* FireGeckoIntroViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

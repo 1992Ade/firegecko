@@ -107,6 +107,12 @@ class SceneDelegate: UIResponder,
         // when 2+ windows are open.
         MergeWindowsQuickActionController().update()
         WebAppPresenter.shared.sceneDidBecomeActive()
+        if FireGeckoIntroViewController.shouldShow {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                FireGeckoIntroViewController.showIfNeeded(in: self?.window)
+            }
+        }
     }
 
     // MARK: - Transitioning to Background

@@ -23,6 +23,8 @@ enum WebAppInstaller {
     }
 
     static func install(_ app: WebApp, icon: UIImage) async throws -> Outcome {
+        // A web clip opens FireGecko directly (no launcher app shown first).
+        if installWebClip(for: app, icon: icon) { return .installed }
         let ipa = try buildPackage(for: app, icon: icon)
         guard let helper = trollStoreHelperPath() else { return .needsManualInstall(ipa) }
         let path = ipa.path
@@ -39,6 +41,57 @@ enum WebAppInstaller {
             spawnRoot(helper, ["uninstall", identifier])
         }.value
         return status == 0
+    }
+
+    // MARK: - Web clip
+
+    /// Installs a Home Screen web clip pointing at `firegecko-webapp://open?id=…`
+    /// through a configuration profile, as an MDM would. SpringBoard shows it
+    /// at once, and tapping it opens FireGecko straight into the web app.
+    /// Needs the `com.apple.managedconfiguration.profiled-access` entitlement;
+    /// returns false when iOS refuses, and the launcher app is used instead.
+    static func installWebClip(for app: WebApp, icon: UIImage) -> Bool {
+        guard let iconData = icon.pngData(),
+              let url = URL(string: "\(urlScheme)://open?id=\(app.id)"),
+              dlopen("/System/Library/PrivateFrameworks/ManagedConfiguration.framework/ManagedConfiguration", RTLD_NOW) != nil,
+              let connectionClass = NSClassFromString("MCProfileConnection") as? NSObject.Type else { return false }
+        let clip: [String: Any] = [
+            "PayloadType": "com.apple.webClip.managed",
+            "PayloadVersion": 1,
+            "PayloadIdentifier": "\(app.bundleIdentifier).clip",
+            "PayloadUUID": UUID().uuidString,
+            "PayloadDisplayName": app.name,
+            "Label": app.name,
+            "URL": url.absoluteString,
+            "Icon": iconData,
+            "IsRemovable": true,
+            "Precomposed": true,
+            "FullScreen": false,
+        ]
+        let profile: [String: Any] = [
+            "PayloadType": "Configuration",
+            "PayloadVersion": 1,
+            "PayloadIdentifier": app.bundleIdentifier,
+            "PayloadUUID": UUID().uuidString,
+            "PayloadDisplayName": "FireGecko – \(app.name)",
+            "PayloadDescription": fgLocalized("Home Screen icon for a FireGecko web app.",
+                                              "Icône d’écran d’accueil d’une web app FireGecko."),
+            "PayloadRemovalDisallowed": false,
+            "PayloadContent": [clip],
+        ]
+        guard let data = try? PropertyListSerialization.data(fromPropertyList: profile, format: .xml, options: 0) else {
+            return false
+        }
+        let sharedSelector = NSSelectorFromString("sharedConnection")
+        let installSelector = NSSelectorFromString("installProfileData:outError:")
+        guard connectionClass.responds(to: sharedSelector),
+              let connection = connectionClass.perform(sharedSelector)?.takeUnretainedValue() as? NSObject,
+              connection.responds(to: installSelector) else { return false }
+        typealias Install = @convention(c) (NSObject, Selector, NSData, UnsafeMutablePointer<NSError?>?) -> NSString?
+        let install = unsafeBitCast(connection.method(for: installSelector), to: Install.self)
+        var error: NSError?
+        let identifier = install(connection, installSelector, data as NSData, &error)
+        return identifier != nil && error == nil
     }
 
     /// TrollStore (in an app container) or TrollStore Lite (jailbreak app).

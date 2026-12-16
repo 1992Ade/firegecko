@@ -47,6 +47,8 @@
 		<string>FIREGECKO.com.1992ade.firegecko</string>
 		<string>com.1992ade.firegecko</string>
 	</array>
+	<key>com.apple.managedconfiguration.profiled-access</key>
+	<true/>
 	<key>com.apple.developer.web-browser</key>
 	<true/>
 </dict>
