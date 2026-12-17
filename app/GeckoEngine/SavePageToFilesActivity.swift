@@ -26,11 +26,20 @@ final class SavePageToFilesActivity: UIActivity {
 
     override func canPerform(withActivityItems activityItems: [Any]) -> Bool { true }
 
-    override var activityViewController: UIViewController? {
-        nonisolated(unsafe) let activity = self
+    /// The share sheet closes first; the download and the Files picker are
+    /// then shown from the browser, so cancelling the picker can't leave a
+    /// sheet behind (it did with `activityViewController`).
+    override func perform() {
         let url = pageURL
-        return MainActor.assumeIsolated {
-            SaveToFilesViewController(url: url) { activity.activityDidFinish($0) }
+        activityDidFinish(true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            MainActor.assumeIsolated {
+                let window = UIApplication.shared.connectedScenes
+                    .compactMap { ($0 as? UIWindowScene)?.windows.first(where: \.isKeyWindow) }
+                    .first
+                guard let presenter = UIApplication.shared.topViewController(in: window) else { return }
+                presenter.present(SaveToFilesViewController(url: url), animated: false)
+            }
         }
     }
 }
@@ -40,13 +49,12 @@ final class SavePageToFilesActivity: UIActivity {
 @MainActor
 private final class SaveToFilesViewController: UIViewController, UIDocumentPickerDelegate {
     private let url: URL
-    private let onFinish: @MainActor (Bool) -> Void
     private let spinner = UIActivityIndicatorView(style: .large)
     private var didStart = false
+    private var didFinish = false
 
-    init(url: URL, onFinish: @escaping @MainActor (Bool) -> Void) {
+    init(url: URL) {
         self.url = url
-        self.onFinish = onFinish
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
     }
@@ -72,14 +80,39 @@ private final class SaveToFilesViewController: UIViewController, UIDocumentPicke
         didStart = true
         Task { [weak self] in
             guard let self else { return }
-            guard let file = await download() else {
-                finish(false)
+            guard let file = await downloadWithTimeout() else {
+                showFailure()
                 return
             }
             let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
             picker.delegate = self
             present(picker, animated: true)
         }
+    }
+
+    /// Gecko's response stream has hung once; never wait more than 30 s.
+    private func downloadWithTimeout() async -> URL? {
+        await withTaskGroup(of: URL?.self) { group in
+            group.addTask { await self.download() }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
+
+    private func showFailure() {
+        spinner.stopAnimating()
+        let alert = UIAlertController(
+            title: fgLocalized("Couldn’t download the file", "Impossible de télécharger le fichier"),
+            message: nil,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in self?.finish() })
+        present(alert, animated: true)
     }
 
     private func download() async -> URL? {
@@ -109,15 +142,23 @@ private final class SaveToFilesViewController: UIViewController, UIDocumentPicke
         return destination
     }
 
-    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        finish(true)
+    nonisolated func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.finish() } }
     }
 
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        finish(false)
+    nonisolated func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.finish() } }
     }
 
-    private func finish(_ completed: Bool) {
-        onFinish(completed)
+    /// Closes the picker (if still shown) and this screen.
+    private func finish() {
+        guard !didFinish else { return }
+        didFinish = true
+        spinner.stopAnimating()
+        if let presented = presentedViewController {
+            presented.dismiss(animated: true) { [weak self] in self?.dismiss(animated: false) }
+        } else {
+            dismiss(animated: false)
+        }
     }
 }

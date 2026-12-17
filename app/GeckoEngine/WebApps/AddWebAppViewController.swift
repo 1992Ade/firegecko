@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
 import UIKit
+import GeckoView
 
 /// "Add to Home Screen" in the share sheet.
 final class AddWebAppActivity: UIActivity {
@@ -162,6 +163,15 @@ final class AddWebAppViewController: UIViewController, UITextFieldDelegate {
         WebAppStore.shared.save(app, icon: metadata.icon)
         navigationItem.rightBarButtonItem?.isEnabled = false
         spinner.startAnimating()
+
+        // The web app starts with the browser's cookies for its site: signed in,
+        // and with the clearance bot protections (DataDome…) gave the browser,
+        // instead of an empty jar they challenge or block. Separate after that.
+        if let host = metadata.startURL.host {
+            let contextId = app.contextId
+            UserDefaults.standard.set(true, forKey: "FireGeckoWebAppCookiesCopied.\(app.id)")
+            Task { try? await GeckoStorageController.copySiteCookies(host: host, toSessionContextId: contextId) }
+        }
 
         do {
             try WebAppInstaller.install(app, icon: metadata.icon)

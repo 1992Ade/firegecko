@@ -129,8 +129,6 @@ enum FireGeckoOnboarding {
                         "Dans Réglages → FireGecko → App de navigation par défaut, choisis FireGecko."),
             fgLocalized("Back in TrollStore, set the registration to “System” again.",
                         "Reviens dans TrollStore et remets l’enregistrement sur « System »."),
-            fgLocalized("Installed with AppSync? Only step 2 is needed.",
-                        "Installé avec AppSync ? Seule l’étape 2 est utile."),
         ]
     }
 

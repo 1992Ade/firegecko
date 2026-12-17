@@ -49,6 +49,21 @@ public enum GeckoStorageController {
         )
     }
     
+    /// Copies the cookies of the default context for a site into a session
+    /// context (FireGecko: a new web app starts with the browser's sign-in and
+    /// bot-protection clearance for its site; the jars stay separate after).
+    @discardableResult
+    public static func copySiteCookies(host: String, toSessionContextId contextId: String) async throws -> Int {
+        let result = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
+            type: "GeckoView:CopySiteCookiesToSessionContext",
+            message: [
+                "baseDomain": host,
+                "contextId": GeckoSessionSettings.safeSessionContextId(contextId),
+            ]
+        )
+        return ((result as? [String: Any])?["copied"] as? Int) ?? 0
+    }
+
     public static func clearHistory(since startDate: Date?) async throws {
         if let startDate {
             _ = try await GeckoEventDispatcherWrapper.runtimeInstance.query(

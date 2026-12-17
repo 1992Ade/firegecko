@@ -213,10 +213,22 @@ class OnboardingInstructionPopupViewController: UIViewController,
             didTapButton = true
             DefaultApplicationHelper().openSettings()
         case .dismissAndNextCard:
-            dismissDelegate?.dismissSheetViewController { self.buttonTappedFinishFlow?() }
+            dismissSheet { self.buttonTappedFinishFlow?() }
         case .dismiss:
-            dismissDelegate?.dismissSheetViewController(completion: nil)
+            dismissSheet(completion: nil)
         }
+    }
+
+    /// The onboarding's bottom sheet never sets `dismissDelegate`, so the button
+    /// did nothing; dismiss the sheet that contains this view controller then.
+    private func dismissSheet(completion: (() -> Void)?) {
+        if let dismissDelegate {
+            dismissDelegate.dismissSheetViewController(completion: completion)
+            return
+        }
+        var sheet: UIViewController = self
+        while let parent = sheet.parent { sheet = parent }
+        sheet.dismiss(animated: true, completion: completion)
     }
 
     // MARK: - Themeable

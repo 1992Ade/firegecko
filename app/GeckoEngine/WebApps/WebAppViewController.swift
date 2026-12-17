@@ -65,7 +65,20 @@ final class WebAppViewController: UIViewController, GeckoWebViewNavigationDelega
                 WebAppStore.shared.updateLastURL(url, for: appId)
             }
         }
-        webView.load(URLRequest(url: app.lastURL ?? app.startURL))
+        let url = app.lastURL ?? app.startURL
+        // Web apps added before FireGecko copied the browser's cookies get them
+        // once, on their next launch (see AddWebAppViewController.add).
+        let key = "FireGeckoWebAppCookiesCopied.\(app.id)"
+        if !UserDefaults.standard.bool(forKey: key), let host = app.startURL.host {
+            UserDefaults.standard.set(true, forKey: key)
+            let contextId = app.contextId
+            Task { @MainActor [weak self] in
+                _ = try? await GeckoStorageController.copySiteCookies(host: host, toSessionContextId: contextId)
+                self?.webView.load(URLRequest(url: url))
+            }
+        } else {
+            webView.load(URLRequest(url: url))
+        }
     }
 
     // MARK: - GeckoWebViewNavigationDelegate

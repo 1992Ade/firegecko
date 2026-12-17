@@ -78,6 +78,9 @@ class GeckoWebView: UIView {
     private var sessionState: GeckoSessionState?
     private var isSecure = true
     private var pendingWindowId: String?
+    /// Opened by a page (target=_blank, window.open), so closing it when its
+    /// only navigation went to another app leaves no blank tab behind.
+    private var isPopup = false
     private var promptHandler: GeckoWebViewPromptHandler?
 
     /// Kept for source compatibility; Gecko reports through `geckoNavigationDelegate`.
@@ -479,6 +482,18 @@ class GeckoWebView: UIView {
         let allowed = await delegate.geckoWebView(
             self, decidePolicyFor: url, isUserGesture: request.hasUserGesture, opensNewWindow: request.target != .current
         )
+        // A new window whose first navigation went to another app (tg://…):
+        // close it instead of leaving an about:blank tab, as Safari does.
+        if !allowed, isPopup, request.target == .current,
+           !["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+           self.url == nil || self.url?.absoluteString == "about:blank" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.url == nil || self.url?.absoluteString == "about:blank" else { return }
+                    self.geckoNavigationDelegate?.geckoWebViewDidClose(self)
+                }
+            }
+        }
         if allowed, request.target == .current, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
             beginLoading()
             // Updated before the load is allowed, so the request already carries
@@ -489,9 +504,21 @@ class GeckoWebView: UIView {
     }
 
     fileprivate func newWindow(uri: String, windowId: String, target: LoadRequestTarget) -> GeckoSession? {
-        guard let url = URL(string: uri),
-              let child = geckoNavigationDelegate?.geckoWebView(self, createWebViewFor: url, background: target == .background)
+        guard let url = URL(string: uri) else { return nil }
+        // A new window straight to another app (target=_blank href="tg://…"):
+        // ask to open the app, without opening an empty tab.
+        let scheme = url.scheme?.lowercased() ?? ""
+        if !scheme.isEmpty, !["http", "https", "about", "data", "blob", "javascript", "file"].contains(scheme) {
+            if let delegate = geckoNavigationDelegate {
+                Task { @MainActor in
+                    _ = await delegate.geckoWebView(self, decidePolicyFor: url, isUserGesture: true, opensNewWindow: false)
+                }
+            }
+            return nil
+        }
+        guard let child = geckoNavigationDelegate?.geckoWebView(self, createWebViewFor: url, background: target == .background)
         else { return nil }
+        child.isPopup = true
         child.pendingWindowId = windowId
         child.prefersDesktopSite = prefersDesktopSite
         // The opener waits for the new window: open it now, not when its tab

@@ -1,8 +1,7 @@
 diff --git a/mobile/shared/components/geckoview/GeckoViewStartup.sys.mjs b/mobile/shared/components/geckoview/GeckoViewStartup.sys.mjs
-index 88882ba1adec..d50033b9bd9c 100644
 --- a/mobile/shared/components/geckoview/GeckoViewStartup.sys.mjs
 +++ b/mobile/shared/components/geckoview/GeckoViewStartup.sys.mjs
-@@ -179,6 +179,11 @@ export class GeckoViewStartup {
+@@ -179,6 +179,12 @@
              "GeckoView:GetPermissionsByURI",
              "GeckoView:SetPermission",
              "GeckoView:SetPermissionByURI",
@@ -11,10 +10,11 @@ index 88882ba1adec..d50033b9bd9c 100644
 +            "GeckoView:GetCookieBannerModeForDomain",
 +            "GeckoView:SetCookieBannerModeForDomain",
 +            "GeckoView:RemoveCookieBannerModeForDomain",
++            "GeckoView:CopySiteCookiesToSessionContext",
            ],
          });
  
-@@ -338,6 +343,23 @@ export class GeckoViewStartup {
+@@ -338,6 +344,23 @@
            ged: ["GeckoView:Autofill:GetAddressStructure"],
          });
  
@@ -38,7 +38,7 @@ index 88882ba1adec..d50033b9bd9c 100644
          break;
        }
  
-@@ -380,6 +402,12 @@ export class GeckoViewStartup {
+@@ -380,6 +403,12 @@
  
          Services.obs.addObserver(this, "browser-idle-startup-tasks-finished");
          Services.obs.addObserver(this, "handlersvc-store-initialized");

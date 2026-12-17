@@ -4,6 +4,7 @@
 
 import Foundation
 import GeckoView
+import LinkPresentation
 import UIKit
 
 /// Name, icon and colors for a web app, found the way Safari does: the web app
@@ -49,7 +50,17 @@ struct WebAppMetadata {
             }
         }
         let manifestBackground = (manifest?["background_color"] as? String) ?? (manifest?["theme_color"] as? String)
-        icon = await firstIcon(rootIcons, background: manifestBackground)
+        // The icon iOS shows at the top of the share sheet (LinkPresentation,
+        // which reads the page like Safari): the user sees it there, so it's
+        // the one they expect, and it's usually the site's large home screen
+        // icon. The requests below are only a fallback.
+        if let shared = await Self.linkPresentationIcon(for: pageURL),
+           min(shared.size.width * shared.scale, shared.size.height * shared.scale) >= 96 {
+            icon = Self.homeScreenIcon(from: shared, maskable: false, background: manifestBackground)
+        }
+        if icon == nil {
+            icon = await firstIcon(rootIcons, background: manifestBackground)
+        }
         if icon == nil {
             icon = await firstIcon(Self.manifestIcons(manifest).map { $0.with(bonus: $0.maskable ? 1000 : 0) },
                                    background: manifestBackground)
@@ -93,6 +104,28 @@ struct WebAppMetadata {
             backgroundColor: background,
             icon: icon ?? Self.letterIcon(for: name, color: theme)
         )
+    }
+
+    /// Nonisolated so LinkPresentation's callbacks, which come on a background
+    /// queue, are not treated as main-actor code (Swift 6 would trap).
+    nonisolated private static func linkPresentationIcon(for url: URL) async -> UIImage? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<UIImage?, Never>) in
+            DispatchQueue.main.async {
+                nonisolated(unsafe) let provider = LPMetadataProvider()
+                provider.timeout = 10
+                provider.startFetchingMetadata(for: url) { @Sendable metadata, _ in
+                    _ = provider
+                    guard let iconProvider = metadata?.iconProvider,
+                          iconProvider.canLoadObject(ofClass: UIImage.self) else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    iconProvider.loadObject(ofClass: UIImage.self) { @Sendable object, _ in
+                        continuation.resume(returning: object as? UIImage)
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - Icons

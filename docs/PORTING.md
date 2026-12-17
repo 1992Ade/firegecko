@@ -94,3 +94,9 @@ Order: `TabWebView` + `Tab` → `TabManagerImplementation` → `BrowserViewContr
 - Branding: FireGecko, `com.1992ade.firegecko`, no Mozilla services; README
   TrollStore-only.
 - PGO for Gecko in CI.
+
+## Notes for the iOS 12 version (jailbreak + AppSync)
+
+- First-run tour: no default-browser card (iOS 12 has no default browser
+  setting). Any install or setup text there mentions AppSync, not TrollStore;
+  the TrollStore version never mentions AppSync.

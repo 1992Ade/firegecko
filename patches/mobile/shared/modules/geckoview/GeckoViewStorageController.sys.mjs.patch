@@ -1,8 +1,7 @@
 diff --git a/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs b/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
-index 2d11ab3..e34e1ae 100644
 --- a/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
 +++ b/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
-@@ -99,7 +99,11 @@ export const GeckoViewStorageController = {
+@@ -99,19 +99,36 @@
  
      switch (aEvent) {
        case "GeckoView:ClearData": {
@@ -15,7 +14,19 @@ index 2d11ab3..e34e1ae 100644
          break;
        }
        case "GeckoView:ClearSessionContextData": {
-@@ -111,7 +115,12 @@ export const GeckoViewStorageController = {
+         this.clearSessionContextData(aData.contextId);
+         break;
+       }
++      case "GeckoView:CopySiteCookiesToSessionContext": {
++        this.copySiteCookiesToSessionContext(
++          aData.baseDomain,
++          aData.contextId,
++          aCallback
++        );
++        break;
++      }
+       case "GeckoView:ClearHostData": {
+         this.clearHostData(aData.host, aData.flags, aCallback);
          break;
        }
        case "GeckoView:ClearBaseDomainData": {
@@ -29,7 +40,7 @@ index 2d11ab3..e34e1ae 100644
          break;
        }
        case "GeckoView:GetAllPermissions": {
-@@ -199,11 +208,100 @@ export const GeckoViewStorageController = {
+@@ -199,11 +216,100 @@
          );
          break;
        }
@@ -131,7 +142,7 @@ index 2d11ab3..e34e1ae 100644
  
      // storageAccessAPI permissions record every site that the user
      // interacted with and thus mirror history quite closely. It makes
-@@ -217,13 +315,23 @@ export const GeckoViewStorageController = {
+@@ -217,13 +323,23 @@
        await new Promise(resolve => {
          Services.clearData.deleteUserInteractionForClearingHistory(
            principals,
@@ -156,7 +167,7 @@ index 2d11ab3..e34e1ae 100644
        Services.clearData.deleteData(flags, resolve);
      }).then(() => {
        aCallback.onSuccess();
-@@ -243,13 +351,39 @@ export const GeckoViewStorageController = {
+@@ -243,13 +359,82 @@
      });
    },
  
@@ -165,6 +176,49 @@ index 2d11ab3..e34e1ae 100644
 +  // geckoViewSessionContextId (FireGecko's web apps) keep their cookies and
 +  // storage. Data that is not keyed by origin attributes (cache, history,
 +  // permissions...) is cleared as usual.
++  // FireGecko: a new web app gets the cookies the browser already has for its
++  // site, so it starts signed in and with the bot-protection clearance the
++  // browser earned (DataDome, Cloudflare...), instead of an empty jar that
++  // those protections challenge or block. The two jars stay separate after.
++  copySiteCookiesToSessionContext(aBaseDomain, aContextId, aCallback) {
++    let copied = 0;
++    try {
++      const cookies = Services.cookies.getCookiesWithOriginAttributes(
++        JSON.stringify({ geckoViewSessionContextId: "" }),
++        aBaseDomain
++      );
++      for (const cookie of cookies) {
++        const originAttributes = {
++          ...cookie.originAttributes,
++          geckoViewSessionContextId: aContextId,
++        };
++        try {
++          Services.cookies.add(
++            cookie.host,
++            cookie.path,
++            cookie.name,
++            cookie.value,
++            cookie.isSecure,
++            cookie.isHttpOnly,
++            cookie.isSession,
++            cookie.expiry,
++            originAttributes,
++            cookie.sameSite,
++            cookie.schemeMap,
++            cookie.isPartitioned
++          );
++          copied++;
++        } catch (e) {
++          warn`Could not copy cookie ${cookie.name}: ${e}`;
++        }
++      }
++    } catch (e) {
++      aCallback.onError(`Could not copy cookies: ${e}`);
++      return;
++    }
++    aCallback.onSuccess({ copied });
++  },
++
 +  clearDefaultContextData(aFlags, aCallback) {
 +    let flags = convertFlags(aFlags);
 +    const pattern = JSON.stringify({ geckoViewSessionContextId: "" });
