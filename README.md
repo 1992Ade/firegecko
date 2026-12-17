@@ -10,6 +10,11 @@ FireGecko is a **Gecko-based** web browser for iOS, distributed for TrollStore:
 
 Version 1.1.0 · iOS 15 and later.
 
+> **iPhone or iPad on iOS 12 – 13?** FireGecko for jailbroken devices with
+> AppSync is in [**Versions for iOS 12–13 (Jailbreak + AppSync)**](https://github.com/1992Ade/Versions_for_iOS12-13_Jailbreak_and_AppSync),
+> with the jailbreak and installation tutorial. This repository covers the
+> TrollStore version only.
+
 ## A huge thanks to Reynard
 
 FireGecko would not exist without [**Reynard Browser**](https://github.com/minh-ton/reynard-browser) by **Minh Ton**. Reynard's work is the foundation of this browser: running Gecko on iOS without BrowserEngineKit (the engine patches, content and GPU processes as app extensions, Metal rendering, memory handling), the GeckoView Swift layer, the build system and the TrollStore JIT support all come from Reynard. FireGecko builds the Firefox interface and web apps on top of it. Huge thanks, Minh, for making this possible. ❤️
@@ -28,14 +33,6 @@ Builds are produced by GitHub Actions and published on the [Releases](https://gi
 | [TrollStore Lite](https://havoc.app/package/trollstorelite) | Yes (e.g. [Dopamine](https://ellekit.space/dopamine/), palera1n) | Jailbroken iOS 16.7 – 16.7.x, 17.0.1+ |
 
 On iOS 15.0 – 17.0, install TrollStore natively (for example with [TrollInstallerX](https://github.com/alfiecg24/TrollInstallerX)); no jailbreak is needed.
-
-### iOS 12 – 14 (in progress)
-
-A lighter build for jailbroken devices with [AppSync Unified](https://cydia.akemi.ai/?page/net.angelxwind.appsyncunified)
-is being tested. On iOS 13 and older, signing in to the App Store no longer
-works since Apple retired the old sign-in address; the
-[StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/)
-tweak (source `https://computershik73.github.io/repo/`) restores it.
 
 ### Why there is no sideloaded build (yet)
 
