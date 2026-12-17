@@ -70,3 +70,11 @@ low-power threads, write-protected JIT code in content processes.
 
 Reynard's latest engine commits and the "clear data without touching web
 apps" change are in the current engine build.
+
+## Planned: WebGL2 on older GPUs
+
+Since about Firefox 154, Gecko reports WebGL2 as unavailable when the GPU
+lacks part of its feature set (Reynard #534, Apple A9 GPUs such as the
+iPhone 6s and SE). Next engine build: try to relax that check so WebGL2
+starts with what the GPU supports. If it can't be relaxed safely, the README
+will suggest Safari for those sites.
