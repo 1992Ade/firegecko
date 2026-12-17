@@ -73,6 +73,9 @@ enum GeckoRuntimePreferences {
         "apz.y_skate_size_multiplier": "1.5",
         "apz.y_stationary_size_multiplier": "1.5",
         "apz.zoom_animation_duration_ms": 250,
+        // Older GPUs (A9: iPhone 6s, SE): don't refuse a WebGL context only
+        // because it would be slow; sites then start with what the GPU has.
+        "webgl.disable-fail-if-major-performance-caveat": true,
         "gfx.webrender.low-quality-pinch-zoom": true,
         "layout.framevisibility.numscrollportwidths": 1,
         "layout.scroll_fixed_content_into_view_visually": true,

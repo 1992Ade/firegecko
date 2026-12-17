@@ -1,0 +1,17 @@
+diff --git a/toolkit/components/pdfjs/content/web/viewer-geckoview.css b/toolkit/components/pdfjs/content/web/viewer-geckoview.css
+--- a/toolkit/components/pdfjs/content/web/viewer-geckoview.css
++++ b/toolkit/components/pdfjs/content/web/viewer-geckoview.css
+@@ -2417,3 +2417,13 @@
+     display: block;
+   }
+ }
++
++/* FireGecko (iOS): PDFs are saved from the share sheet, so the viewer has no
++   toolbar; without this its empty bar stayed above the document. */
++#floatingToolbar {
++  display: none !important;
++}
++
++#viewerContainer {
++  inset-block-start: 0;
++}

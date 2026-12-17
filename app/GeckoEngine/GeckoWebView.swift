@@ -75,6 +75,7 @@ class GeckoWebView: UIView {
     let configuration: WKWebViewConfiguration
     let geckoSession: GeckoSession
     private let geckoView = GeckoView(frame: .zero)
+    private var pullToRefresh: GeckoPullToRefresh?
     private var sessionState: GeckoSessionState?
     private var isSecure = true
     private var pendingWindowId: String?
@@ -149,6 +150,9 @@ class GeckoWebView: UIView {
             geckoView.bottomAnchor.constraint(equalTo: bottomAnchor),
             geckoView.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+        pullToRefresh = GeckoPullToRefresh(geckoView: geckoView, in: self) { [weak self] in
+            _ = self?.reload()
+        }
 
         let handler = GeckoWebViewEventHandler(owner: self)
         geckoSession.navigationDelegate = handler
@@ -578,22 +582,45 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
         return await owner.decidePolicy(for: request)
     }
 
+    static let browserSchemes: Set<String> = [
+        "", "http", "https", "about", "data", "blob", "javascript", "file", "view-source",
+        "moz-extension", "resource", "chrome", "internal", "moz-icon",
+    ]
+
     /// Reynard's engine reports links to other apps (tg://, intent://…) here,
     /// before Gecko tries to load them, instead of in onLoadRequest.
     func onPreNavigation(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
         let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
         // Only links to other apps; Firefox's own pages (internal://) and
         // Gecko's schemes load as usual.
-        let browserSchemes: Set<String> = [
-            "", "http", "https", "about", "data", "blob", "javascript", "file", "view-source",
-            "moz-extension", "resource", "chrome", "internal", "moz-icon",
-        ]
-        guard !browserSchemes.contains(scheme) else { return .allow }
+        guard !Self.browserSchemes.contains(scheme) else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
         return await owner.decidePolicy(for: request)
     }
 
+    /// Pages often open an app from a hidden iframe (`<iframe src="tg://…">`):
+    /// subframe loads don't reach onLoadRequest, so ask about the app here.
+    func onSubframeLoadRequest(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
+        let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
+        guard !Self.browserSchemes.contains(scheme) else { return .allow }
+        guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .deny }
+        _ = await owner.decidePolicy(for: request)
+        return .deny
+    }
+
     func onLoadError(session: GeckoSession, error: WebRequestError) -> String? {
+        // A redirect to another app (HTTP 302 to tg://…) ends here as an
+        // unknown protocol: ask to open the app instead of a blank page.
+        if let uri = error.uri, let url = URL(string: uri),
+           let scheme = url.scheme?.lowercased(), !Self.browserSchemes.contains(scheme) {
+            onMain { owner in
+                Task { @MainActor in
+                    _ = await owner.geckoNavigationDelegate?.geckoWebView(
+                        owner, decidePolicyFor: url, isUserGesture: true, opensNewWindow: false
+                    )
+                }
+            }
+        }
         onMain { $0.onLoadError(error) }
         return nil
     }
