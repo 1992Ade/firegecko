@@ -3,7 +3,7 @@ name: Build Nightly
 on:
   workflow_dispatch:
   push:
-    branches: [firefox-port]
+    branches: [main]
     paths-ignore: ['docs/**', '*.md']
 
 permissions:

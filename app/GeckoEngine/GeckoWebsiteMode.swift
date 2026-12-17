@@ -31,6 +31,14 @@ enum GeckoWebsiteMode {
         // Google's sign-in refuses a browser that says it is Chrome but is not
         // ("This browser or app may not be secure"): it gets Firefox's own
         // user agent, which Google supports.
+        // Sites whose bot protection blocked the Android identity: their own
+        // identity (see GeckoBlockedSites), until the user resets it.
+        if !desktop, let host, let identity = siteIdentity(for: host) {
+            switch identity {
+            case .iPhone: return iPhone()
+            case .desktop: return self.desktop()
+            }
+        }
         let isGoogleSignIn = host == "accounts.google.com" || host?.hasSuffix(".accounts.google.com") == true
         if !desktop, !isGoogleSignIn, let host, host.split(separator: ".").contains("google") {
             return mobile(userAgent: googleMobileUserAgent)
@@ -53,6 +61,53 @@ enum GeckoWebsiteMode {
             platformOverride: "Linux armv81",
             appVersionOverride: "5.0 (Android 15)",
             oscpuOverride: "Linux armv81",
+            buildIDOverride: nil,
+            userAgentMode: mobileMode,
+            viewportMode: mobileMode
+        )
+    }
+
+    // MARK: - Per-site identity
+
+    enum SiteIdentity: String {
+        /// Gecko on an iPhone, as it really is: every signal a bot protection
+        /// reads (Apple GPU, iPhone screen, Apple fonts, Gecko's JavaScript)
+        /// then agrees with the user agent, unlike the Android identity.
+        case iPhone = "iphone"
+        /// Firefox for macOS, also consistent with Apple hardware.
+        case desktop
+    }
+
+    static let siteIdentitiesKey = "FireGeckoSiteIdentities"
+
+    /// Site identities by host ("thefork.fr"), matching subdomains too.
+    static func siteIdentity(for host: String) -> SiteIdentity? {
+        guard let identities = UserDefaults.standard.dictionary(forKey: siteIdentitiesKey) as? [String: String] else {
+            return nil
+        }
+        for (site, raw) in identities where host == site || host.hasSuffix("." + site) {
+            return SiteIdentity(rawValue: raw)
+        }
+        return nil
+    }
+
+    static func setSiteIdentity(_ identity: SiteIdentity?, for site: String) {
+        var identities = UserDefaults.standard.dictionary(forKey: siteIdentitiesKey) as? [String: String] ?? [:]
+        identities[site] = identity?.rawValue
+        UserDefaults.standard.set(identities, forKey: siteIdentitiesKey)
+    }
+
+    private static func iPhone() -> WebsiteModeSetting {
+        let gecko = geckoMajorVersion
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let version = os.patchVersion > 0
+            ? "\(os.majorVersion)_\(os.minorVersion)_\(os.patchVersion)"
+            : "\(os.majorVersion)_\(os.minorVersion)"
+        return WebsiteModeSetting(
+            userAgentOverride: "Mozilla/5.0 (iPhone; CPU iPhone OS \(version) like Mac OS X; Mobile; rv:\(gecko).0) Gecko/\(gecko).0 Firefox/\(gecko).0",
+            platformOverride: "iPhone",
+            appVersionOverride: "5.0 (iPhone)",
+            oscpuOverride: "iPhone OS \(version) like Mac OS X",
             buildIDOverride: nil,
             userAgentMode: mobileMode,
             viewportMode: mobileMode

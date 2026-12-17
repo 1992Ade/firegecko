@@ -601,7 +601,21 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
     /// Pages often open an app from a hidden iframe (`<iframe src="tg://…">`):
     /// subframe loads don't reach onLoadRequest, so ask about the app here.
     func onSubframeLoadRequest(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
-        let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
+        let frameURL = URL(string: request.uri)
+        let scheme = frameURL?.scheme?.lowercased() ?? ""
+        if let frameURL, ["http", "https"].contains(scheme) {
+            await MainActor.run { [weak self] in
+                guard let owner = self?.owner, let pageURL = owner.url,
+                      GeckoBlockedSites.noteSubframe(frameURL, in: pageURL) else { return }
+                // Blocked: the site now has another identity; start it again
+                // from scratch with it.
+                let site = GeckoBlockedSites.site(for: pageURL.host?.lowercased() ?? "")
+                Task { @MainActor [weak owner] in
+                    await GeckoBlockedSites.clearData(site)
+                    owner?.load(URLRequest(url: pageURL))
+                }
+            }
+        }
         guard !Self.browserSchemes.contains(scheme) else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .deny }
         _ = await owner.decidePolicy(for: request)
@@ -686,9 +700,9 @@ private final class GeckoSwipeIndicator: UIImageView {
     private let feedback = UIImpactFeedbackGenerator(style: .light)
 
     init() {
-        let config = UIImage.SymbolConfiguration(pointSize: 34, weight: .semibold)
-        super.init(image: UIImage(systemName: "chevron.backward.circle.fill", withConfiguration: config))
-        tintColor = .label
+        // Green at the screen edge, yellow towards the middle (mirrored for
+        // forward by `attach`).
+        super.init(image: UIImage.fireGeckoGradientSymbol("chevron.backward.circle.fill", pointSize: 34, edgeAt: .leading))
         alpha = 0
         isUserInteractionEnabled = false
     }

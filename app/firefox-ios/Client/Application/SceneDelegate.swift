@@ -40,6 +40,8 @@ class SceneDelegate: UIResponder,
         willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
+        // FireGecko: start a content process right away (see GeckoWarmup).
+        GeckoWarmup.start()
         guard !AppConstants.isRunningUnitTest else { return }
         logger.log("SceneDelegate: will connect to session", level: .info, category: .lifecycle)
 

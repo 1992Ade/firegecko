@@ -19,14 +19,17 @@ enum GeckoExternalApps {
             if let fallback = intent?.fallbackURL { loadFallback(fallback) }
             return
         }
-        // Gecko can report the same link twice (load request and pre-navigation):
-        // ask once.
+        // The same link can reach us several ways (load request, pre-navigation,
+        // hidden iframe, redirect), sometimes with slightly different URLs: ask
+        // once per app, and not again just after the question was answered.
+        let key = target.scheme?.lowercased() ?? target.absoluteString
         if let askingSince, Date().timeIntervalSince(askingSince) < 30 { return }
-        if let lastAsked, lastAsked.url == target.absoluteString, Date().timeIntervalSince(lastAsked.time) < 3 { return }
-        lastAsked = (target.absoluteString, Date())
+        if let lastAsked, lastAsked.url == key, Date().timeIntervalSince(lastAsked.time) < 5 { return }
+        lastAsked = (key, Date())
         askingSince = Date()
         let confirmed = await confirm(target, from: presenter)
         askingSince = nil
+        lastAsked = (key, Date())
         guard confirmed else { return }
         let opened = await UIApplication.shared.open(target)
         if !opened, let fallback = intent?.fallbackURL {

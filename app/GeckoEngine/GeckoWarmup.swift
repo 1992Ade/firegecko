@@ -22,9 +22,7 @@ enum GeckoWarmup {
     static func start() {
         guard !didRun else { return }
         didRun = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            MainActor.assumeIsolated { warm() }
-        }
+        warm()
     }
 
     private static func warm() {

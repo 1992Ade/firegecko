@@ -1,7 +1,7 @@
 diff --git a/mobile/ios/app/mobile.js b/mobile/ios/app/mobile.js
 --- a/mobile/ios/app/mobile.js
 +++ b/mobile/ios/app/mobile.js
-@@ -3,19 +3,129 @@
+@@ -3,19 +3,133 @@
  // License, v. 2.0. If a copy of the MPL was not distributed with this
  // file, You can obtain one at http://mozilla.org/MPL/2.0/.
  
@@ -23,6 +23,10 @@ diff --git a/mobile/ios/app/mobile.js b/mobile/ios/app/mobile.js
 +pref("fission.autostart", false);
 +pref("dom.ipc.processCount", 3);
 +pref("dom.ipc.keepProcessesAlive.web", 1);
++
++// FireGecko: Gecko's GPU driver blocklist has no entries for Apple GPUs on
++// iOS and refused WebGL2 ("video card driver not supported"); Metal renders it.
++pref("webgl.ignore-blocklist", true);
 +
 +// Enable meta-viewport support for font inflation code
 +pref("dom.meta-viewport.enabled", true);

@@ -2521,6 +2521,7 @@
 		F43BA83A64D71977CA53A727 /* GeckoWarmup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5BC0BC6B78B3E1F3A2EF6A /* GeckoWarmup.swift */; };
 		1C2F3BB0583DAFFD5ADC1A5B /* GeckoUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */; };
 		4F4938454A3ACDEA110FAD2D /* GeckoPullToRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */; };
+		51799EF827E2ED1C4A5E810A /* GeckoBlockedSites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12799,6 +12800,7 @@
 		FA5BC0BC6B78B3E1F3A2EF6A /* GeckoWarmup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoWarmup.swift"; path = "../GeckoEngine/GeckoWarmup.swift"; sourceTree = SOURCE_ROOT; };
 		9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "GeckoUtils.m"; path = "../GeckoEngine/Support/GeckoUtils.m"; sourceTree = SOURCE_ROOT; };
 		CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoPullToRefresh.swift"; path = "../GeckoEngine/GeckoPullToRefresh.swift"; sourceTree = SOURCE_ROOT; };
+		6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoBlockedSites.swift"; path = "../GeckoEngine/GeckoBlockedSites.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18467,6 +18469,7 @@
 				FA5BC0BC6B78B3E1F3A2EF6A /* GeckoWarmup.swift */,
 				9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */,
 				CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */,
+				6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21558,6 +21561,7 @@
 				F43BA83A64D71977CA53A727 /* GeckoWarmup.swift in Sources */,
 				1C2F3BB0583DAFFD5ADC1A5B /* GeckoUtils.m in Sources */,
 				4F4938454A3ACDEA110FAD2D /* GeckoPullToRefresh.swift in Sources */,
+				51799EF827E2ED1C4A5E810A /* GeckoBlockedSites.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

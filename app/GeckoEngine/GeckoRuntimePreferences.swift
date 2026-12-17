@@ -76,6 +76,9 @@ enum GeckoRuntimePreferences {
         // Older GPUs (A9: iPhone 6s, SE): don't refuse a WebGL context only
         // because it would be slow; sites then start with what the GPU has.
         "webgl.disable-fail-if-major-performance-caveat": true,
+        // Gecko's driver blocklist refuses WebGL2 on some Apple GPUs ("video
+        // card driver not supported") even though Metal handles it.
+        "webgl.force-enabled": true,
         "gfx.webrender.low-quality-pinch-zoom": true,
         "layout.framevisibility.numscrollportwidths": 1,
         "layout.scroll_fixed_content_into_view_visually": true,

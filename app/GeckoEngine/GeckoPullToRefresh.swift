@@ -21,6 +21,9 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
     private let onRefresh: () -> Void
     private let refreshScrollView = GeckoRefreshScrollView()
     private let refreshControl = UIRefreshControl()
+    /// Light grey arrow shown while pulling, before the spinner takes over.
+    private let arrow = UIImageView()
+    private let refreshThreshold: CGFloat = 90
 
     init(geckoView: GeckoView, in container: UIView, onRefresh: @escaping () -> Void) {
         self.geckoView = geckoView
@@ -29,8 +32,19 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
         refreshScrollView.translatesAutoresizingMaskIntoConstraints = false
         refreshScrollView.delegate = self
         refreshScrollView.refreshControl = refreshControl
+        // No spinner: the green-to-yellow loading bar already shows progress.
+        refreshControl.tintColor = .clear
+        refreshControl.alpha = 0
+        arrow.image = UIImage.fireGeckoGradientSymbol("arrow.down.circle.fill", pointSize: 30, edgeAt: .top)
+        arrow.alpha = 0
+        arrow.translatesAutoresizingMaskIntoConstraints = false
         refreshControl.addTarget(self, action: #selector(refreshControlDidTrigger), for: .valueChanged)
         container.insertSubview(refreshScrollView, belowSubview: geckoView)
+        container.insertSubview(arrow, belowSubview: geckoView)
+        NSLayoutConstraint.activate([
+            arrow.centerXAnchor.constraint(equalTo: geckoView.centerXAnchor),
+            arrow.topAnchor.constraint(equalTo: geckoView.topAnchor, constant: 14),
+        ])
         NSLayoutConstraint.activate([
             refreshScrollView.topAnchor.constraint(equalTo: geckoView.topAnchor),
             refreshScrollView.leadingAnchor.constraint(equalTo: geckoView.leadingAnchor),
@@ -54,14 +68,54 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
         guard let geckoView else { return }
         let offset = refreshScrollView.contentOffset
         geckoView.setContentTranslation(CGPoint(x: -offset.x, y: -offset.y), clipTop: 0)
+        let pull = max(-offset.y, 0)
+        refreshControl.alpha = 0
+        if refreshControl.isRefreshing {
+            arrow.alpha = 0
+        } else {
+            let progress = min(pull / refreshThreshold, 1)
+            arrow.alpha = pull > 8 ? progress : 0
+            // Points down while pulling, turns up when releasing will refresh.
+            arrow.transform = progress >= 1 ? CGAffineTransform(rotationAngle: .pi) : .identity
+        }
     }
 
     @objc private func refreshControlDidTrigger() {
+        arrow.alpha = 0
         onRefresh()
+        // Hand the page back right away: the loading bar takes over.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [refreshControl] in
+            if refreshControl.isRefreshing { refreshControl.endRefreshing() }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + UX.refreshEndDelay) { [refreshControl] in
             if refreshControl.isRefreshing {
                 refreshControl.endRefreshing()
             }
+        }
+    }
+}
+
+extension UIImage {
+    enum FireGeckoGradientEdge { case top, leading }
+
+    /// An SF Symbol filled with FireGecko's gradient: green on the side of the
+    /// screen edge it comes from, yellow towards the middle of the screen.
+    static func fireGeckoGradientSymbol(_ name: String, pointSize: CGFloat, edgeAt edge: FireGeckoGradientEdge) -> UIImage? {
+        let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
+        guard let symbol = UIImage(systemName: name, withConfiguration: config)?
+            .withTintColor(.black, renderingMode: .alwaysOriginal) else { return nil }
+        let green = UIColor(red: 0.30, green: 0.76, blue: 0.23, alpha: 1).cgColor
+        let yellow = UIColor(red: 1.0, green: 0.82, blue: 0.12, alpha: 1).cgColor
+        let renderer = UIGraphicsImageRenderer(size: symbol.size)
+        return renderer.image { context in
+            let rect = CGRect(origin: .zero, size: symbol.size)
+            let cg = context.cgContext
+            guard let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [green, yellow] as CFArray, locations: [0, 1]
+            ) else { return }
+            let end = edge == .top ? CGPoint(x: 0, y: rect.maxY) : CGPoint(x: rect.maxX, y: 0)
+            cg.drawLinearGradient(gradient, start: .zero, end: end, options: [])
+            symbol.draw(in: rect, blendMode: .destinationIn, alpha: 1)
         }
     }
 }
