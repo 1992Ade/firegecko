@@ -29,6 +29,14 @@ Builds are produced by GitHub Actions and published on the [Releases](https://gi
 
 On iOS 15.0 – 17.0, install TrollStore natively (for example with [TrollInstallerX](https://github.com/alfiecg24/TrollInstallerX)); no jailbreak is needed.
 
+### iOS 12 – 14 (in progress)
+
+A lighter build for jailbroken devices with [AppSync Unified](https://cydia.akemi.ai/?page/net.angelxwind.appsyncunified)
+is being tested. On iOS 13 and older, signing in to the App Store no longer
+works since Apple retired the old sign-in address; the
+[StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/)
+tweak (source `https://computershik73.github.io/repo/`) restores it.
+
 ### Why there is no sideloaded build (yet)
 
 FireGecko is only built for TrollStore for now. A sideloaded IPA (AltStore,
