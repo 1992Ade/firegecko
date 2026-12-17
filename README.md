@@ -10,10 +10,10 @@ FireGecko is a **Gecko-based** web browser for iOS, distributed for TrollStore:
 
 Version 1.1.0 · iOS 15 and later.
 
-> **iPhone or iPad on iOS 12 – 13?** FireGecko for jailbroken devices with
-> AppSync is in [**Versions for iOS 12–13 (Jailbreak + AppSync)**](https://github.com/1992Ade/Versions_for_iOS12-13_Jailbreak_and_AppSync),
-> with the jailbreak and installation tutorial. This repository covers the
-> TrollStore version only.
+> **iPhone or iPad on iOS 12 or later, but older than iOS 15?** FireGecko's
+> version for older iOS is in [**Versions for iOS 12 (Jailbreak + AppSync)**](https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync),
+> with the installation tutorial and the iOS versions it recommends. This
+> repository covers the TrollStore version (iOS 15+) only.
 
 ## A huge thanks to Reynard
 
