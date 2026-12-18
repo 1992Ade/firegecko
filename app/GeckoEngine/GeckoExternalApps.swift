@@ -12,6 +12,47 @@ enum GeckoExternalApps {
     /// loads its fallback page through `loadFallback`.
     private static var askingSince: Date?
     private static var lastAsked: (url: String, time: Date)?
+    private static var pendingTarget: URL?
+
+    /// t.me links as Telegram's own link (tg://), so Telegram opens the channel,
+    /// post or invitation itself, as Safari does through universal links.
+    static func telegramAppURL(for url: URL) -> URL? {
+        guard let host = url.host?.lowercased(), ["t.me", "telegram.me", "www.t.me"].contains(host) else { return nil }
+        var parts = url.path.split(separator: "/").map(String.init)
+        if parts.first == "s" { parts.removeFirst() }
+        guard let first = parts.first, !first.isEmpty else { return nil }
+        var components = URLComponents()
+        components.scheme = "tg"
+        if first == "joinchat", parts.count > 1 {
+            components.host = "join"
+            components.queryItems = [URLQueryItem(name: "invite", value: parts[1])]
+        } else if first.hasPrefix("+") {
+            components.host = "join"
+            components.queryItems = [URLQueryItem(name: "invite", value: String(first.dropFirst()))]
+        } else if ["share", "addstickers", "addemoji", "proxy", "socks", "setlanguage", "login", "c"].contains(first) {
+            return nil
+        } else {
+            components.host = "resolve"
+            var items = [URLQueryItem(name: "domain", value: first)]
+            if parts.count > 1, Int(parts[1]) != nil { items.append(URLQueryItem(name: "post", value: parts[1])) }
+            components.queryItems = items
+        }
+        guard let appURL = components.url, appName(for: appURL) != nil else { return nil }
+        return appURL
+    }
+
+    /// Asks whether to open `appURL` instead of loading the page; true if opened.
+    static func askToOpenInstead(_ appURL: URL, from presenter: UIViewController) async -> Bool {
+        let key = appURL.scheme?.lowercased() ?? appURL.absoluteString
+        if let askingSince, Date().timeIntervalSince(askingSince) < 30 { return false }
+        lastAsked = (key, Date())
+        askingSince = Date()
+        let confirmed = await confirm(appURL, from: presenter)
+        askingSince = nil
+        lastAsked = (key, Date())
+        guard confirmed else { return false }
+        return await UIApplication.shared.open(appURL)
+    }
 
     static func open(_ url: URL, from presenter: UIViewController, loadFallback: (URL) -> Void) async {
         let intent = AndroidIntentURL(url)
@@ -23,15 +64,27 @@ enum GeckoExternalApps {
         // hidden iframe, redirect), sometimes with slightly different URLs: ask
         // once per app, and not again just after the question was answered.
         let key = target.scheme?.lowercased() ?? target.absoluteString
-        if let askingSince, Date().timeIntervalSince(askingSince) < 30 { return }
+        // While the question is shown, a fuller link to the same app (one path
+        // reports "tg://resolve", another "tg://resolve?domain=channel")
+        // replaces the one that will be opened.
+        if let askingSince, Date().timeIntervalSince(askingSince) < 30 {
+            if let pending = pendingTarget, pending.scheme?.lowercased() == key,
+               target.absoluteString.count > pending.absoluteString.count {
+                pendingTarget = target
+            }
+            return
+        }
         if let lastAsked, lastAsked.url == key, Date().timeIntervalSince(lastAsked.time) < 5 { return }
         lastAsked = (key, Date())
         askingSince = Date()
+        pendingTarget = target
         let confirmed = await confirm(target, from: presenter)
         askingSince = nil
         lastAsked = (key, Date())
+        let chosen = pendingTarget ?? target
+        pendingTarget = nil
         guard confirmed else { return }
-        let opened = await UIApplication.shared.open(target)
+        let opened = await UIApplication.shared.open(chosen)
         if !opened, let fallback = intent?.fallbackURL {
             loadFallback(fallback)
         }

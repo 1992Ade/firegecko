@@ -20,6 +20,13 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
                       opensNewWindow: Bool) async -> Bool {
         let scheme = url.scheme?.lowercased() ?? ""
         if Self.geckoSchemes.contains(scheme) {
+            // A tap on a t.me link with Telegram installed: ask to open the
+            // channel in Telegram (as Safari does); otherwise show the page.
+            if isUserGesture || opensNewWindow, let appURL = GeckoExternalApps.telegramAppURL(for: url),
+               !(profile.prefs.boolForKey(PrefsKeys.BlockOpeningExternalApps) ?? false),
+               await GeckoExternalApps.askToOpenInstead(appURL, from: self) {
+                return false
+            }
             if !opensNewWindow, scheme == "http" || scheme == "https", let tab = tabManager[webView] {
                 tab.changedUserAgent = Tab.ChangeUserAgent.contains(url: url, isPrivate: tab.isPrivate)
             }

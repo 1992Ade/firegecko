@@ -79,22 +79,45 @@ enum GeckoWebsiteMode {
     }
 
     static let siteIdentitiesKey = "FireGeckoSiteIdentities"
+    /// What the user chose explicitly to keep the default (Android) identity
+    /// for a site that has a built-in one.
+    static let defaultIdentityValue = "default"
 
-    /// Site identities by host ("thefork.fr"), matching subdomains too.
-    static func siteIdentity(for host: String) -> SiteIdentity? {
-        guard let identities = UserDefaults.standard.dictionary(forKey: siteIdentitiesKey) as? [String: String] else {
-            return nil
-        }
-        for (site, raw) in identities where host == site || host.hasSuffix("." + site) {
-            return SiteIdentity(rawValue: raw)
-        }
-        return nil
+    /// Sites known to block the Android identity on an iPhone (DataDome).
+    static let builtInIdentities: [String: SiteIdentity] = [
+        "thefork.fr": .iPhone, "thefork.com": .iPhone, "thefork.it": .iPhone,
+        "thefork.es": .iPhone, "thefork.be": .iPhone, "thefork.ch": .iPhone,
+        "thefork.co.uk": .iPhone, "lafourchette.com": .iPhone,
+    ]
+
+    static var storedIdentities: [String: String] {
+        UserDefaults.standard.dictionary(forKey: siteIdentitiesKey) as? [String: String] ?? [:]
     }
 
+    /// Site identities by host ("thefork.fr"), matching subdomains too: the
+    /// user's choice first, then the built-in list.
+    static func siteIdentity(for host: String) -> SiteIdentity? {
+        func matches(_ site: String) -> Bool { host == site || host.hasSuffix("." + site) }
+        for (site, raw) in storedIdentities where matches(site) {
+            return SiteIdentity(rawValue: raw)
+        }
+        return builtInIdentities.first { matches($0.key) }?.value
+    }
+
+    /// nil puts the site back to the default identity (Android).
     static func setSiteIdentity(_ identity: SiteIdentity?, for site: String) {
-        var identities = UserDefaults.standard.dictionary(forKey: siteIdentitiesKey) as? [String: String] ?? [:]
-        identities[site] = identity?.rawValue
+        var identities = storedIdentities
+        identities[site] = identity?.rawValue ?? defaultIdentityValue
         UserDefaults.standard.set(identities, forKey: siteIdentitiesKey)
+    }
+
+    /// Sites with an identity other than the default, for the settings list.
+    static var sitesWithIdentity: [String] {
+        var sites = Set(builtInIdentities.keys)
+        for (site, raw) in storedIdentities {
+            if raw == defaultIdentityValue { sites.remove(site) } else { sites.insert(site) }
+        }
+        return sites.sorted()
     }
 
     private static func iPhone() -> WebsiteModeSetting {

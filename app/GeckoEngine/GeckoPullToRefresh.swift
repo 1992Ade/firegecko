@@ -24,6 +24,7 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
     /// Light grey arrow shown while pulling, before the spinner takes over.
     private let arrow = UIImageView()
     private let refreshThreshold: CGFloat = 90
+    private var arrowIsUp = false
 
     init(geckoView: GeckoView, in container: UIView, onRefresh: @escaping () -> Void) {
         self.geckoView = geckoView
@@ -40,7 +41,10 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
         arrow.translatesAutoresizingMaskIntoConstraints = false
         refreshControl.addTarget(self, action: #selector(refreshControlDidTrigger), for: .valueChanged)
         container.insertSubview(refreshScrollView, belowSubview: geckoView)
-        container.insertSubview(arrow, belowSubview: geckoView)
+        // Above the page: the page itself is moved down inside GeckoView, so a
+        // view behind GeckoView stays hidden.
+        container.insertSubview(arrow, aboveSubview: geckoView)
+        arrow.isUserInteractionEnabled = false
         NSLayoutConstraint.activate([
             arrow.centerXAnchor.constraint(equalTo: geckoView.centerXAnchor),
             arrow.topAnchor.constraint(equalTo: geckoView.topAnchor, constant: 14),
@@ -75,8 +79,18 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
         } else {
             let progress = min(pull / refreshThreshold, 1)
             arrow.alpha = pull > 8 ? progress : 0
-            // Points down while pulling, turns up when releasing will refresh.
-            arrow.transform = progress >= 1 ? CGAffineTransform(rotationAngle: .pi) : .identity
+            // Follows the finger down, and turns up (animated) once releasing
+            // will refresh.
+            let ready = progress >= 1
+            let move = CGAffineTransform(translationX: 0, y: min(pull, refreshThreshold) * 0.5 - 20)
+            let target = ready ? move.rotated(by: .pi) : move
+            if ready != arrowIsUp {
+                arrowIsUp = ready
+                UIView.animate(withDuration: 0.2) { self.arrow.transform = target }
+                if ready { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+            } else {
+                arrow.transform = target
+            }
         }
     }
 

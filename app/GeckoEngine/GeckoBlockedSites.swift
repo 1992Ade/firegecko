@@ -124,7 +124,12 @@ final class FireGeckoBlockedSitesSetting: Setting {
 }
 
 final class FireGeckoBlockedSitesViewController: UITableViewController {
-    private var entries: [GeckoBlockedSites.Entry] = []
+    private struct Row {
+        let site: String
+        let blockedAt: Date?
+    }
+
+    private var rows: [Row] = []
 
     init() { super.init(style: .insetGrouped) }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -133,48 +138,59 @@ final class FireGeckoBlockedSitesViewController: UITableViewController {
         super.viewDidLoad()
         title = fgLocalized("Blocked Sites", "Sites bloqués")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .add, target: self, action: #selector(addSite)
+        )
         reload()
     }
 
+    /// Sites that blocked FireGecko, and sites with their own identity.
     private func reload() {
-        entries = GeckoBlockedSites.entries
-        navigationItem.rightBarButtonItem = entries.isEmpty ? nil : UIBarButtonItem(
-            title: fgLocalized("Clear All", "Tout effacer"), style: .plain, target: self, action: #selector(clearAll)
-        )
+        let blocked = Dictionary(GeckoBlockedSites.entries.map { ($0.host, $0.date) }, uniquingKeysWith: { a, _ in a })
+        let sites = Set(blocked.keys).union(GeckoWebsiteMode.sitesWithIdentity)
+        rows = sites.map { Row(site: $0, blockedAt: blocked[$0]) }.sorted {
+            ($0.blockedAt ?? .distantPast, $1.site) > ($1.blockedAt ?? .distantPast, $0.site)
+        }
         tableView.reloadData()
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int { 1 }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        max(entries.count, 1)
+        max(rows.count, 1)
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         fgLocalized(
-            "Some sites use a bot protection (DataDome…) that can block the browser by mistake, and every visit then stays blocked. When that happens, FireGecko clears the site's data and loads it again with another identity (iPhone, then computer). If a site still blocks, clear its data here and open it again. Your web apps keep their data.",
-            "Certains sites utilisent une protection anti-robot (DataDome…) qui peut bloquer le navigateur par erreur, et chaque visite reste alors bloquée. Dans ce cas, FireGecko efface les données du site et le recharge avec une autre identité (iPhone, puis ordinateur). Si un site bloque encore, effacez ses données ici puis rouvrez-le. Vos web apps gardent leurs données."
+            "Some sites use a bot protection (DataDome…) that can block the browser by mistake, and every visit then stays blocked. FireGecko normally presents itself as Firefox for Android; for these sites, choose another identity (iPhone or computer): its data is cleared so the site starts again from scratch. Add a site with +. Your web apps keep their data.",
+            "Certains sites utilisent une protection anti-robot (DataDome…) qui peut bloquer le navigateur par erreur, et chaque visite reste alors bloquée. FireGecko se présente normalement comme Firefox pour Android ; pour ces sites, choisissez une autre identité (iPhone ou ordinateur) : leurs données sont effacées pour repartir de zéro. Ajoutez un site avec +. Vos web apps gardent leurs données."
         )
+    }
+
+    private func identityName(for site: String) -> String {
+        switch GeckoWebsiteMode.siteIdentity(for: site) {
+        case .iPhone?: return fgLocalized("Identity: iPhone", "Identité : iPhone")
+        case .desktop?: return fgLocalized("Identity: computer", "Identité : ordinateur")
+        case nil: return fgLocalized("Identity: default (Android)", "Identité : par défaut (Android)")
+        }
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
         var content = UIListContentConfiguration.subtitleCell()
-        if entries.isEmpty {
-            content.text = fgLocalized("No blocked site", "Aucun site bloqué")
+        if rows.isEmpty {
+            content.text = fgLocalized("No site", "Aucun site")
             content.textProperties.color = .secondaryLabel
             cell.selectionStyle = .none
         } else {
-            let entry = entries[indexPath.row]
-            content.text = entry.host
-            let identity: String
-            switch GeckoWebsiteMode.siteIdentity(for: entry.host) {
-            case .iPhone?: identity = fgLocalized("Identity: iPhone", "Identité : iPhone")
-            case .desktop?: identity = fgLocalized("Identity: computer", "Identité : ordinateur")
-            case nil: identity = fgLocalized("Identity: default", "Identité : par défaut")
+            let row = rows[indexPath.row]
+            content.text = row.site
+            var detail = identityName(for: row.site)
+            if let date = row.blockedAt {
+                detail += " · " + fgLocalized("blocked ", "bloqué le ")
+                    + DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .short)
             }
-            content.secondaryText = identity + " · "
-                + DateFormatter.localizedString(from: entry.date, dateStyle: .short, timeStyle: .short)
+            content.secondaryText = detail
             content.secondaryTextProperties.color = .secondaryLabel
             cell.selectionStyle = .default
         }
@@ -184,36 +200,59 @@ final class FireGeckoBlockedSitesViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard !entries.isEmpty else { return }
-        let site = entries[indexPath.row].host
+        guard !rows.isEmpty else { return }
+        showActions(for: rows[indexPath.row].site, from: tableView.cellForRow(at: indexPath))
+    }
+
+    private func showActions(for site: String, from sourceView: UIView?) {
         let sheet = UIAlertController(title: site, message: nil, preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: fgLocalized("Clear Its Data", "Effacer ses données"), style: .default) { _ in
+        let choices: [(String, GeckoWebsiteMode.SiteIdentity?)] = [
+            (fgLocalized("Identity: iPhone", "Identité : iPhone"), .iPhone),
+            (fgLocalized("Identity: computer", "Identité : ordinateur"), .desktop),
+            (fgLocalized("Identity: default (Android)", "Identité : par défaut (Android)"), nil),
+        ]
+        for (title, identity) in choices {
+            sheet.addAction(UIAlertAction(title: title, style: .default) { _ in
+                GeckoWebsiteMode.setSiteIdentity(identity, for: site)
+                Task { @MainActor in
+                    await GeckoBlockedSites.clear(site)
+                    self.reload()
+                }
+            })
+        }
+        sheet.addAction(UIAlertAction(title: fgLocalized("Clear Its Data", "Effacer ses données"), style: .destructive) { _ in
             Task { @MainActor in
                 await GeckoBlockedSites.clear(site)
                 self.reload()
             }
         })
-        sheet.addAction(UIAlertAction(
-            title: fgLocalized("Back to Default Identity", "Revenir à l’identité par défaut"), style: .destructive
-        ) { _ in
-            Task { @MainActor in
-                await GeckoBlockedSites.reset(site)
-                self.reload()
-            }
-        })
         sheet.addAction(UIAlertAction(title: fgLocalized("Cancel", "Annuler"), style: .cancel))
-        if let cell = tableView.cellForRow(at: indexPath) {
-            sheet.popoverPresentationController?.sourceView = cell
-            sheet.popoverPresentationController?.sourceRect = cell.bounds
+        if let sourceView {
+            sheet.popoverPresentationController?.sourceView = sourceView
+            sheet.popoverPresentationController?.sourceRect = sourceView.bounds
         }
         present(sheet, animated: true)
     }
 
-    @objc private func clearAll() {
-        let hosts = entries.map(\.host)
-        Task { @MainActor in
-            for host in hosts { await GeckoBlockedSites.clear(host) }
-            reload()
+    @objc private func addSite() {
+        let alert = UIAlertController(
+            title: fgLocalized("Add a Site", "Ajouter un site"),
+            message: fgLocalized("For example thefork.fr", "Par exemple thefork.fr"),
+            preferredStyle: .alert
+        )
+        alert.addTextField { field in
+            field.keyboardType = .URL
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+            field.placeholder = "example.com"
         }
+        alert.addAction(UIAlertAction(title: fgLocalized("Cancel", "Annuler"), style: .cancel))
+        alert.addAction(UIAlertAction(title: fgLocalized("Next", "Suivant"), style: .default) { [weak alert] _ in
+            var text = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if let host = URL(string: text.contains("://") ? text : "https://" + text)?.host { text = host }
+            guard !text.isEmpty else { return }
+            self.showActions(for: GeckoBlockedSites.site(for: text), from: self.view)
+        })
+        present(alert, animated: true)
     }
 }
