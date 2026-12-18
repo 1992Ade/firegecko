@@ -25,6 +25,8 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
     private let arrow = UIImageView()
     private let refreshThreshold: CGFloat = 90
     private var arrowIsUp = false
+    private var maxPull: CGFloat = 0
+    private var overscrollPull: CGFloat = 0
 
     init(geckoView: GeckoView, in container: UIView, onRefresh: @escaping () -> Void) {
         self.geckoView = geckoView
@@ -72,7 +74,10 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
         guard let geckoView else { return }
         let offset = refreshScrollView.contentOffset
         geckoView.setContentTranslation(CGPoint(x: -offset.x, y: -offset.y), clipTop: 0)
-        let pull = max(-offset.y, 0)
+        // The scroll view's offset, or the engine's overscroll if the offset
+        // didn't follow.
+        let pull = max(-offset.y, overscrollPull, 0)
+        maxPull = max(maxPull, pull)
         refreshControl.alpha = 0
         if refreshControl.isRefreshing {
             arrow.alpha = 0
@@ -147,7 +152,13 @@ extension GeckoPullToRefresh: GeckoViewInteractionDelegate {
     ) {}
 
     nonisolated func touchSequenceDidEnd(_ sequenceID: UInt64) {
-        MainActor.assumeIsolated { refreshScrollView.endPan() }
+        MainActor.assumeIsolated {
+            if maxPull > 1 {
+                GeckoDiagnostics.log("refresh", "pull \(Int(maxPull)) pt (overscroll \(Int(overscrollPull))), arrow alpha \(String(format: "%.2f", arrow.alpha)), offset \(Int(refreshScrollView.contentOffset.y))")
+            }
+            maxPull = 0
+            refreshScrollView.endPan()
+        }
     }
 
     nonisolated func trackpadScrollDidBegin(_ delta: CGPoint, deviceCategory: UInt) {
@@ -167,11 +178,19 @@ extension GeckoPullToRefresh: GeckoViewInteractionDelegate {
     nonisolated func compositorScrollPositionDidChange(_ scrollY: Double, zoom: Double) {}
 
     nonisolated func rootOverscrollDidChange(_ overscroll: CGPoint) {
-        MainActor.assumeIsolated { refreshScrollView.updateOverscroll(overscroll) }
+        MainActor.assumeIsolated {
+            overscrollPull = max(-overscroll.y, 0)
+            refreshScrollView.updateOverscroll(overscroll)
+            updateContentTranslation()
+        }
     }
 
     nonisolated func rootOverscrollDidEnd(withVelocity velocity: CGPoint) {
-        MainActor.assumeIsolated { refreshScrollView.endOverscroll(velocity: velocity) }
+        MainActor.assumeIsolated {
+            overscrollPull = 0
+            refreshScrollView.endOverscroll(velocity: velocity)
+            updateContentTranslation()
+        }
     }
 
     nonisolated func allowedEdgeSwipeDirections() -> GeckoEdgeSwipeDirections { [] }

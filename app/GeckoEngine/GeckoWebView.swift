@@ -288,6 +288,7 @@ class GeckoWebView: UIView {
         let mode = GeckoWebsiteMode.setting(for: url, desktop: prefersDesktopSite)
         let current = geckoSession.settings
         guard current.websiteMode != mode else { return }
+        GeckoDiagnostics.log("identity", "\(url.host ?? "?") → \(mode.userAgentOverride ?? "default UA")")
         geckoSession.updateSettings(GeckoSessionSettings(
             websiteMode: mode,
             pageZoom: current.pageZoom,
@@ -486,6 +487,7 @@ class GeckoWebView: UIView {
         let allowed = await delegate.geckoWebView(
             self, decidePolicyFor: url, isUserGesture: request.hasUserGesture, opensNewWindow: request.target != .current
         )
+        GeckoDiagnostics.log("load", "\(GeckoDiagnostics.short(url)) target=\(request.target) gesture=\(request.hasUserGesture) popup=\(isPopup) → \(allowed ? "allow" : "deny")")
         // A new window whose first navigation went to another app (tg://…):
         // close it instead of leaving an about:blank tab, as Safari does.
         if !allowed, isPopup, request.target == .current,
@@ -508,6 +510,7 @@ class GeckoWebView: UIView {
     }
 
     fileprivate func newWindow(uri: String, windowId: String, target: LoadRequestTarget) -> GeckoSession? {
+        GeckoDiagnostics.log("newWindow", "\(uri.prefix(160)) target=\(target)")
         guard let url = URL(string: uri) else { return nil }
         // A new window straight to another app (target=_blank href="tg://…"):
         // ask to open the app, without opening an empty tab.
@@ -603,6 +606,8 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
     func onSubframeLoadRequest(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
         let frameURL = URL(string: request.uri)
         let scheme = frameURL?.scheme?.lowercased() ?? ""
+        let frameText = String(request.uri.prefix(160))
+        await MainActor.run { GeckoDiagnostics.log("subframe", frameText) }
         if let frameURL, ["http", "https"].contains(scheme) {
             await MainActor.run { [weak self] in
                 guard let owner = self?.owner, let pageURL = owner.url,
@@ -623,6 +628,8 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
     }
 
     func onLoadError(session: GeckoSession, error: WebRequestError) -> String? {
+        let errorText = "\(error.uri?.prefix(160) ?? "?") \(error)"
+        onMain { _ in GeckoDiagnostics.log("loadError", errorText) }
         // A redirect to another app (HTTP 302 to tg://…) ends here as an
         // unknown protocol: ask to open the app instead of a blank page.
         if let uri = error.uri, let url = URL(string: uri),

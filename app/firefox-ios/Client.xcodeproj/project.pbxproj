@@ -2522,6 +2522,7 @@
 		1C2F3BB0583DAFFD5ADC1A5B /* GeckoUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */; };
 		4F4938454A3ACDEA110FAD2D /* GeckoPullToRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */; };
 		51799EF827E2ED1C4A5E810A /* GeckoBlockedSites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */; };
+		E3CF96065CC329F8230428CA /* GeckoDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12801,6 +12802,7 @@
 		9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "GeckoUtils.m"; path = "../GeckoEngine/Support/GeckoUtils.m"; sourceTree = SOURCE_ROOT; };
 		CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoPullToRefresh.swift"; path = "../GeckoEngine/GeckoPullToRefresh.swift"; sourceTree = SOURCE_ROOT; };
 		6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoBlockedSites.swift"; path = "../GeckoEngine/GeckoBlockedSites.swift"; sourceTree = SOURCE_ROOT; };
+		40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoDiagnostics.swift"; path = "../GeckoEngine/GeckoDiagnostics.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18470,6 +18472,7 @@
 				9BE7046C7EA1275BD3DF0324 /* GeckoUtils.m */,
 				CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */,
 				6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */,
+				40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21562,6 +21565,7 @@
 				1C2F3BB0583DAFFD5ADC1A5B /* GeckoUtils.m in Sources */,
 				4F4938454A3ACDEA110FAD2D /* GeckoPullToRefresh.swift in Sources */,
 				51799EF827E2ED1C4A5E810A /* GeckoBlockedSites.swift in Sources */,
+				E3CF96065CC329F8230428CA /* GeckoDiagnostics.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

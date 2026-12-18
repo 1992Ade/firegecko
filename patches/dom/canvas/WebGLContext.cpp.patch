@@ -1,8 +1,18 @@
 diff --git a/dom/canvas/WebGLContext.cpp b/dom/canvas/WebGLContext.cpp
-index ceb55d4c37e7..31c790b93b5e 100644
 --- a/dom/canvas/WebGLContext.cpp
 +++ b/dom/canvas/WebGLContext.cpp
-@@ -357,7 +357,7 @@ bool WebGLContext::CreateAndInitGL(
+@@ -343,6 +343,10 @@
+ 
+   bool tryNativeGL = true;
+   bool tryANGLE = false;
++  // FireGecko (iOS): when ANGLE's Metal backend has no config for the
++  // context (WebGL2 on older Apple GPUs: FEATURE_FAILURE_EGL_NO_CONFIG),
++  // fall back to iOS's own OpenGL ES 3 (EAGL), which those GPUs support.
++  bool nativeGLAfterANGLE = false;
+ 
+ #ifdef XP_WIN
+   tryNativeGL = false;
+@@ -357,7 +361,7 @@
      tryNativeGL = true;
      tryANGLE = false;
    }
@@ -11,3 +21,26 @@ index ceb55d4c37e7..31c790b93b5e 100644
    if (gfx::gfxVars::AllowMetalAngleWebGL() &&
        !StaticPrefs::webgl_disable_angle_AtStartup() &&
        // Metal does not expose a software renderer. Fall back to native (CGL) if
+@@ -365,6 +369,9 @@
+       !(flags & gl::CreateContextFlags::FORBID_HARDWARE)) {
+     tryNativeGL = false;
+     tryANGLE = true;
++#  if defined(XP_IOS)
++    nativeGLAfterANGLE = true;
++#  endif
+   }
+ #endif
+ 
+@@ -406,7 +413,11 @@
+     }
+ 
+     if (tryANGLE) {
+-      return fnCreate(&gl::GLContextProviderEGL::CreateHeadless, "tryANGLE");
++      const auto ret =
++          fnCreate(&gl::GLContextProviderEGL::CreateHeadless, "tryANGLE");
++      if (ret || !nativeGLAfterANGLE) return ret;
++      return fnCreate(&gl::GLContextProvider::CreateHeadless,
++                      "tryNativeGL (after ANGLE)");
+     }
+     return nullptr;
+   }();

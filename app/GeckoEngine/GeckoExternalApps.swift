@@ -37,7 +37,10 @@ enum GeckoExternalApps {
             if parts.count > 1, Int(parts[1]) != nil { items.append(URLQueryItem(name: "post", value: parts[1])) }
             components.queryItems = items
         }
-        guard let appURL = components.url, appName(for: appURL) != nil else { return nil }
+        guard let appURL = components.url else { return nil }
+        let name = appName(for: appURL)
+        GeckoDiagnostics.log("apps", "\(GeckoDiagnostics.short(url)) → \(appURL) app=\(name ?? "none")")
+        guard name != nil else { return nil }
         return appURL
     }
 
@@ -50,8 +53,13 @@ enum GeckoExternalApps {
         let confirmed = await confirm(appURL, from: presenter)
         askingSince = nil
         lastAsked = (key, Date())
-        guard confirmed else { return false }
-        return await UIApplication.shared.open(appURL)
+        guard confirmed else {
+            GeckoDiagnostics.log("apps", "declined \(appURL)")
+            return false
+        }
+        let opened = await UIApplication.shared.open(appURL)
+        GeckoDiagnostics.log("apps", "opened \(appURL) → \(opened)")
+        return opened
     }
 
     static func open(_ url: URL, from presenter: UIViewController, loadFallback: (URL) -> Void) async {
@@ -64,6 +72,7 @@ enum GeckoExternalApps {
         // hidden iframe, redirect), sometimes with slightly different URLs: ask
         // once per app, and not again just after the question was answered.
         let key = target.scheme?.lowercased() ?? target.absoluteString
+        GeckoDiagnostics.log("apps", "request \(GeckoDiagnostics.short(target))")
         // While the question is shown, a fuller link to the same app (one path
         // reports "tg://resolve", another "tg://resolve?domain=channel")
         // replaces the one that will be opened.
@@ -85,6 +94,7 @@ enum GeckoExternalApps {
         pendingTarget = nil
         guard confirmed else { return }
         let opened = await UIApplication.shared.open(chosen)
+        GeckoDiagnostics.log("apps", "opened \(GeckoDiagnostics.short(chosen)) → \(opened)")
         if !opened, let fallback = intent?.fallbackURL {
             loadFallback(fallback)
         }
