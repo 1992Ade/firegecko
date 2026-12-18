@@ -79,8 +79,8 @@ enum GeckoBlockedSites {
 
     /// Clears the site's cookies and storage in the browser (web apps keep theirs).
     static func clearData(_ site: String) async {
-        let flags = GeckoStorageController.cookies | GeckoStorageController.domStorages
-            | GeckoStorageController.authSessions | GeckoStorageController.allCaches
+        let flags = GeckoStorageClearFlags.cookies | GeckoStorageClearFlags.domStorages
+            | GeckoStorageClearFlags.authSessions | GeckoStorageClearFlags.allCaches
         try? await GeckoStorageController.clearData(forSite: site, flags: flags, defaultContextOnly: true)
         if site.hasPrefix("www.") == false {
             try? await GeckoStorageController.clearData(forSite: "www." + site, flags: flags, defaultContextOnly: true)
