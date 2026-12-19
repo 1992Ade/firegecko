@@ -9,9 +9,12 @@ import GeckoView
 ///
 /// Gecko on iOS is a combination websites don't expect: left to its default
 /// user agent, some sites serve their mobile page and others their desktop page.
-/// Like Reynard (UserAgentPolicy.swift), FireGecko presents itself as Firefox
-/// for Android in mobile mode and as Firefox for macOS in desktop mode, and
-/// gives Google services the Chrome-for-Android user agent they test against.
+/// FireGecko presents itself as what it is, Gecko on an iPhone, in mobile mode
+/// (so the user agent agrees with the Apple GPU, screen and fonts a page can
+/// read), and as Firefox for macOS in desktop mode. Google services get the
+/// Chrome-for-Android user agent they test against, and Google's sign-in and
+/// add-on pages Firefox for Android's, which they support (Reynard's
+/// UserAgentPolicy.swift used Firefox for Android everywhere).
 enum GeckoWebsiteMode {
     private static let mobileMode = 0
     private static let desktopMode = 1
@@ -28,22 +31,24 @@ enum GeckoWebsiteMode {
         if host == "addons.mozilla.org" || scheme == "moz-extension" {
             return mobile()
         }
-        // Google's sign-in refuses a browser that says it is Chrome but is not
-        // ("This browser or app may not be secure"): it gets Firefox's own
-        // user agent, which Google supports.
-        // Sites whose bot protection blocked the Android identity: their own
-        // identity (see GeckoBlockedSites), until the user resets it.
-        if !desktop, let host, let identity = siteIdentity(for: host) {
+        if desktop { return self.desktop() }
+        // The identity the user chose for this site (see GeckoBlockedSites).
+        if let host, let identity = siteIdentity(for: host) {
             switch identity {
             case .iPhone: return iPhone()
             case .desktop: return self.desktop()
+            case .android: return mobile()
             }
         }
-        let isGoogleSignIn = host == "accounts.google.com" || host?.hasSuffix(".accounts.google.com") == true
-        if !desktop, !isGoogleSignIn, let host, host.split(separator: ".").contains("google") {
-            return mobile(userAgent: googleMobileUserAgent)
+        if let host, host.split(separator: ".").contains("google") {
+            // Google's sign-in refuses a browser that says it is Chrome but is
+            // not ("This browser or app may not be secure"), and doesn't know
+            // Gecko on an iPhone: it gets Firefox for Android's user agent,
+            // which Google supports.
+            let isGoogleSignIn = host == "accounts.google.com" || host.hasSuffix(".accounts.google.com")
+            return isGoogleSignIn ? mobile() : mobile(userAgent: googleMobileUserAgent)
         }
-        return desktop ? self.desktop() : mobile()
+        return iPhone()
     }
 
     private static var googleMobileUserAgent: String {
@@ -70,54 +75,46 @@ enum GeckoWebsiteMode {
     // MARK: - Per-site identity
 
     enum SiteIdentity: String {
-        /// Gecko on an iPhone, as it really is: every signal a bot protection
-        /// reads (Apple GPU, iPhone screen, Apple fonts, Gecko's JavaScript)
-        /// then agrees with the user agent, unlike the Android identity.
+        /// Gecko on an iPhone, as it really is (the default since 1.5.1):
+        /// every signal a bot protection reads (Apple GPU, iPhone screen, Apple
+        /// fonts) then agrees with the user agent.
         case iPhone = "iphone"
         /// Firefox for macOS, also consistent with Apple hardware.
         case desktop
+        /// Firefox for Android, FireGecko's default identity until 1.5.0.
+        case android
     }
 
     static let siteIdentitiesKey = "FireGeckoSiteIdentities"
-    /// What the user chose explicitly to keep the default (Android) identity
-    /// for a site that has a built-in one.
+    /// A site put back to the default identity.
     static let defaultIdentityValue = "default"
-
-    /// Sites known to block the Android identity on an iPhone (DataDome).
-    static let builtInIdentities: [String: SiteIdentity] = [
-        "thefork.fr": .iPhone, "thefork.com": .iPhone, "thefork.it": .iPhone,
-        "thefork.es": .iPhone, "thefork.be": .iPhone, "thefork.ch": .iPhone,
-        "thefork.co.uk": .iPhone, "lafourchette.com": .iPhone,
-    ]
 
     static var storedIdentities: [String: String] {
         UserDefaults.standard.dictionary(forKey: siteIdentitiesKey) as? [String: String] ?? [:]
     }
 
-    /// Site identities by host ("thefork.fr"), matching subdomains too: the
-    /// user's choice first, then the built-in list.
+    /// The identity the user chose for a host ("thefork.fr"), matching
+    /// subdomains too; nil for the default identity.
     static func siteIdentity(for host: String) -> SiteIdentity? {
         func matches(_ site: String) -> Bool { host == site || host.hasSuffix("." + site) }
-        for (site, raw) in storedIdentities where matches(site) {
-            return SiteIdentity(rawValue: raw)
-        }
-        return builtInIdentities.first { matches($0.key) }?.value
+        // The longest match wins ("m.example.com" before "example.com").
+        let match = storedIdentities.filter { matches($0.key) }.max { $0.key.count < $1.key.count }
+        return match.flatMap { SiteIdentity(rawValue: $0.value) }
     }
 
-    /// nil puts the site back to the default identity (Android).
+    /// nil puts the site back to the default identity (iPhone).
     static func setSiteIdentity(_ identity: SiteIdentity?, for site: String) {
         var identities = storedIdentities
-        identities[site] = identity?.rawValue ?? defaultIdentityValue
+        // iPhone is the default: stored as such, so the site follows the
+        // default if it changes again.
+        identities[site] = identity == nil || identity == .iPhone ? defaultIdentityValue : identity?.rawValue
         UserDefaults.standard.set(identities, forKey: siteIdentitiesKey)
     }
 
     /// Sites with an identity other than the default, for the settings list.
     static var sitesWithIdentity: [String] {
-        var sites = Set(builtInIdentities.keys)
-        for (site, raw) in storedIdentities {
-            if raw == defaultIdentityValue { sites.remove(site) } else { sites.insert(site) }
-        }
-        return sites.sorted()
+        storedIdentities.filter { siteIdentity(for: $0.key) != nil && $0.value != defaultIdentityValue }
+            .map(\.key).sorted()
     }
 
     private static func iPhone() -> WebsiteModeSetting {

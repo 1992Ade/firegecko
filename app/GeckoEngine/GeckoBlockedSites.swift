@@ -14,6 +14,14 @@ import UIKit
 enum GeckoBlockedSites {
     private static let key = "FireGeckoBlockedSites"
 
+    /// Sites known to use DataDome, whose puzzle passed once and then blocked
+    /// again while Enhanced Tracking Protection held back its script (TheFork).
+    static let knownProtectedSites = [
+        "thefork.fr", "thefork.com", "thefork.it", "thefork.es", "thefork.be",
+        "thefork.ch", "thefork.co.uk", "thefork.nl", "thefork.pt", "thefork.at",
+        "lafourchette.com",
+    ]
+
     /// Hosts of the bot-protection pages that show a block or a challenge.
     private static let protectionHosts = [
         "captcha-delivery.com",      // DataDome
@@ -62,19 +70,53 @@ enum GeckoBlockedSites {
         let query = URLComponents(url: frameURL, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if query.contains(where: { $0.name == "t" && $0.value == "fe" }) { return false }
 
-        // The Android identity disagrees with what an iPhone shows a bot
-        // protection (GPU, screen, fonts); try Gecko's real iPhone identity,
-        // then the macOS one, once each per launch.
+        // The bot protection's script must run for its clearance to last:
+        // no tracking protection on this site from now on.
+        allowTrackers(on: site)
+
+        // Then another identity: the macOS one, then the Android one, once
+        // each per launch.
         let next: GeckoWebsiteMode.SiteIdentity?
         switch GeckoWebsiteMode.siteIdentity(for: site) {
-        case nil: next = .iPhone
-        case .iPhone: next = .desktop
-        case .desktop: next = nil
+        case nil, .iPhone: next = .desktop
+        case .desktop: next = .android
+        case .android: next = nil
         }
         guard let next, !retried.contains("\(site)#\(next.rawValue)") else { return false }
         retried.insert("\(site)#\(next.rawValue)")
         GeckoWebsiteMode.setSiteIdentity(next, for: site)
+        GeckoDiagnostics.log("identity", "\(site) blocked by its bot protection → \(next.rawValue)")
         return true
+    }
+
+    /// Turns Enhanced Tracking Protection off for a site (both `site` and
+    /// `www.site`), as the shield's switch does in Firefox: a bot protection
+    /// (DataDome) checks the browser again with its script on every page, and
+    /// when the tracker or fingerprinter lists block that script, the clearance
+    /// earned with the puzzle is withdrawn at the next page.
+    static func allowTrackers(on site: String) {
+        let allow = ContentPermission.Value.allow.rawValue
+        for host in [site, "www." + site] where !host.hasPrefix("www.www.") {
+            PermissionDelegate.setPermission(uri: "https://\(host)", permissionKey: "trackingprotection", rawValue: allow)
+            PermissionDelegate.setPermission(uri: "https://\(host)", permissionKey: "trackingprotection-pb",
+                                             rawValue: allow, privateMode: true)
+        }
+    }
+
+    /// At startup: no tracking protection on the sites known to use a bot
+    /// protection and on those that blocked FireGecko.
+    static func applyTrackerExceptions() {
+        for site in Set(knownProtectedSites + entries.map(\.host)) {
+            allowTrackers(on: site)
+        }
+        // Once: a DataDome cookie earned while its script was blocked keeps
+        // the site blocked; start these sites again from scratch.
+        let resetKey = "FireGeckoProtectedSitesReset1"
+        guard !UserDefaults.standard.bool(forKey: resetKey) else { return }
+        UserDefaults.standard.set(true, forKey: resetKey)
+        Task { @MainActor in
+            for site in knownProtectedSites { await clearData(site) }
+        }
     }
 
     /// Clears the site's cookies and storage in the browser (web apps keep theirs).
@@ -162,16 +204,16 @@ final class FireGeckoBlockedSitesViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         fgLocalized(
-            "Some sites use a bot protection (DataDome…) that can block the browser by mistake, and every visit then stays blocked. FireGecko normally presents itself as Firefox for Android; for these sites, choose another identity (iPhone or computer): its data is cleared so the site starts again from scratch. Add a site with +. Your web apps keep their data.",
-            "Certains sites utilisent une protection anti-robot (DataDome…) qui peut bloquer le navigateur par erreur, et chaque visite reste alors bloquée. FireGecko se présente normalement comme Firefox pour Android ; pour ces sites, choisissez une autre identité (iPhone ou ordinateur) : leurs données sont effacées pour repartir de zéro. Ajoutez un site avec +. Vos web apps gardent leurs données."
+            "Some sites use a bot protection (DataDome…) that can block the browser by mistake, and every visit then stays blocked. FireGecko presents itself as Gecko on an iPhone; for these sites, choose another identity (computer or Android): their data is cleared so the site starts again from scratch, and tracking protection is turned off for them so the protection's check can run. Add a site with +. Your web apps keep their data.",
+            "Certains sites utilisent une protection anti-robot (DataDome…) qui peut bloquer le navigateur par erreur, et chaque visite reste alors bloquée. FireGecko se présente comme Gecko sur iPhone ; pour ces sites, choisissez une autre identité (ordinateur ou Android) : leurs données sont effacées pour repartir de zéro, et la protection contre le pistage est désactivée pour eux afin que la vérification de la protection puisse s'exécuter. Ajoutez un site avec +. Vos web apps gardent leurs données."
         )
     }
 
     private func identityName(for site: String) -> String {
         switch GeckoWebsiteMode.siteIdentity(for: site) {
-        case .iPhone?: return fgLocalized("Identity: iPhone", "Identité : iPhone")
         case .desktop?: return fgLocalized("Identity: computer", "Identité : ordinateur")
-        case nil: return fgLocalized("Identity: default (Android)", "Identité : par défaut (Android)")
+        case .android?: return fgLocalized("Identity: Android", "Identité : Android")
+        case .iPhone?, nil: return fgLocalized("Identity: default (iPhone)", "Identité : par défaut (iPhone)")
         }
     }
 
@@ -207,13 +249,14 @@ final class FireGeckoBlockedSitesViewController: UITableViewController {
     private func showActions(for site: String, from sourceView: UIView?) {
         let sheet = UIAlertController(title: site, message: nil, preferredStyle: .actionSheet)
         let choices: [(String, GeckoWebsiteMode.SiteIdentity?)] = [
-            (fgLocalized("Identity: iPhone", "Identité : iPhone"), .iPhone),
+            (fgLocalized("Identity: default (iPhone)", "Identité : par défaut (iPhone)"), nil),
             (fgLocalized("Identity: computer", "Identité : ordinateur"), .desktop),
-            (fgLocalized("Identity: default (Android)", "Identité : par défaut (Android)"), nil),
+            (fgLocalized("Identity: Android", "Identité : Android"), .android),
         ]
         for (title, identity) in choices {
             sheet.addAction(UIAlertAction(title: title, style: .default) { _ in
                 GeckoWebsiteMode.setSiteIdentity(identity, for: site)
+                GeckoBlockedSites.allowTrackers(on: site)
                 Task { @MainActor in
                     await GeckoBlockedSites.clear(site)
                     self.reload()

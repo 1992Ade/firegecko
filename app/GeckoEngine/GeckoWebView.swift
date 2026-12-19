@@ -428,6 +428,7 @@ class GeckoWebView: UIView {
 
     fileprivate func onLocationChange(_ string: String?) {
         guard let string, let newURL = URL(string: string) else { return }
+        if isPopup, url?.absoluteString != string { GeckoDiagnostics.log("popup", "location \(string.prefix(160))") }
         url = newURL
         geckoNavigationDelegate?.geckoWebView(self, didCommit: newURL)
     }
@@ -436,6 +437,11 @@ class GeckoWebView: UIView {
         webAppManifest = nil
         isLoading = true
         estimatedProgress = 0.1
+        // Navigations Gecko doesn't ask about (some links, redirects, history)
+        // still get the new site's identity, at least for what the page reads
+        // and loads from here on.
+        if let url = URL(string: string) { applyWebsiteMode(for: url) }
+        if isPopup { GeckoDiagnostics.log("popup", "start \(string.prefix(160))") }
         geckoNavigationDelegate?.geckoWebView(self, didStartLoading: URL(string: string))
     }
 
@@ -510,8 +516,11 @@ class GeckoWebView: UIView {
     }
 
     fileprivate func newWindow(uri: String, windowId: String, target: LoadRequestTarget) -> GeckoSession? {
-        GeckoDiagnostics.log("newWindow", "\(uri.prefix(160)) target=\(target)")
-        guard let url = URL(string: uri) else { return nil }
+        GeckoDiagnostics.log("newWindow", "\(uri.isEmpty ? "(empty)" : String(uri.prefix(160))) target=\(target)")
+        // window.open() without an address (Telegram, many "open in a new tab"
+        // scripts): the page then sets the new window's location itself. Gecko
+        // sends an empty address; refusing it made window.open return null.
+        guard let url = uri.isEmpty ? URL(string: "about:blank") : URL(string: uri) else { return nil }
         // A new window straight to another app (target=_blank href="tg://…"):
         // ask to open the app, without opening an empty tab.
         let scheme = url.scheme?.lowercased() ?? ""
@@ -528,12 +537,25 @@ class GeckoWebView: UIView {
         child.isPopup = true
         child.pendingWindowId = windowId
         child.prefersDesktopSite = prefersDesktopSite
+        // window.open loads without asking onLoadRequest: set the pop-up's user
+        // agent first, so the window opens with it (Google's sign-in pop-up
+        // flagged the default one).
+        child.applyWebsiteMode(for: url)
         // The opener waits for the new window: open it now, not when its tab
         // is first shown (sign-in pop-ups stayed blank).
         child.openSessionIfNeeded()
-        // window.open loads without asking onLoadRequest: set the pop-up's user
-        // agent now (Google's sign-in pop-up flagged the default one).
-        child.applyWebsiteMode(for: url)
+        // A link opened in a new tab whose page never started (the tab stayed
+        // on about:blank): load it in the tab ourselves.
+        if ["http", "https"].contains(scheme) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak child] in
+                MainActor.assumeIsolated {
+                    guard let child, !child.isLoading,
+                          child.url == nil || child.url?.absoluteString == "about:blank" else { return }
+                    GeckoDiagnostics.log("popup", "never started, loading \(GeckoDiagnostics.short(url))")
+                    child.load(URLRequest(url: url))
+                }
+            }
+        }
         return child.geckoSession
     }
 

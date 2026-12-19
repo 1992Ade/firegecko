@@ -269,3 +269,42 @@ A hidden session loads about:blank 0.8 s after launch and closes after 20 s,
 so the first page does not wait for a content process.
 
 Where: `app/GeckoEngine/GeckoWarmup.swift`.
+
+### An iPhone user agent instead of Firefox for Android's
+*Checked: not yet (next FireGecko build).*
+
+With Firefox for Android's user agent, a page sees an Android phone whose GPU
+is Apple's, with an iPhone screen and Apple fonts. Bot protections (DataDome)
+compare these signals and blocked the browser on some sites. FireGecko now
+presents itself as Gecko on an iPhone (`iPhone; CPU iPhone OS 15_8_8 like Mac
+OS X; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0`, `navigator.platform`
+"iPhone") and reports the GPU as Safari does on iOS (`webgl.override-unmasked-renderer`
+"Apple GPU", `webgl.override-unmasked-vendor` "Apple Inc.",
+`webgl.sanitize-unmasked-renderer` false, instead of "Apple M1, or similar").
+Google keeps the Chrome-for-Android user agent, Google's sign-in and
+addons.mozilla.org Firefox for Android's. Each site can still be switched to
+the computer or Android identity.
+
+Where: `app/GeckoEngine/GeckoWebsiteMode.swift`, `GeckoRuntimePreferences.swift`.
+
+### Bot protections need their script: tracking protection off for those sites
+*Checked: not yet (next FireGecko build).*
+
+On TheFork the DataDome puzzle passed, then the next page was blocked again.
+DataDome checks the browser with its script on every page; with tracking
+protection on in every tab, the fingerprinting and tracker lists can hold that
+script back and the clearance is withdrawn. FireGecko adds the
+`trackingprotection` permission (Firefox's shield switch) for the sites known to
+use DataDome and for any site that showed a DataDome block.
+
+Where: `allowTrackers(on:)` in `app/GeckoEngine/GeckoBlockedSites.swift`.
+
+### window.open() without an address
+*Checked: not yet (next FireGecko build).*
+
+`window.open()` (then `w.location = url`, as Telegram does) reaches
+`onNewSession` with an empty URI. Refusing it returns null to the page and
+nothing opens. FireGecko opens the new tab on about:blank and lets the page
+navigate it.
+
+Where: `newWindow(uri:windowId:target:)` in `app/GeckoEngine/GeckoWebView.swift`.

@@ -21,7 +21,11 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
     private let onRefresh: () -> Void
     private let refreshScrollView = GeckoRefreshScrollView()
     private let refreshControl = UIRefreshControl()
-    /// Light grey arrow shown while pulling, before the spinner takes over.
+    /// Arrow shown while pulling. Its holder follows the finger down; the
+    /// arrow turns inside it about its own centre, so turning never moves it
+    /// sideways (one transform for both made UIKit's additive animation swing
+    /// it to the right).
+    private let arrowHolder = UIView()
     private let arrow = UIImageView()
     private let refreshThreshold: CGFloat = 90
     private var arrowIsUp = false
@@ -38,18 +42,28 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
         // No spinner: the green-to-yellow loading bar already shows progress.
         refreshControl.tintColor = .clear
         refreshControl.alpha = 0
-        arrow.image = UIImage.fireGeckoGradientSymbol("arrow.down.circle.fill", pointSize: 30, edgeAt: .top)
-        arrow.alpha = 0
+        arrow.image = UIImage.fireGeckoGradientSymbol("arrow.down.circle.fill", pointSize: 30, edgeAt: .top, square: true)
+        arrowHolder.alpha = 0
+        arrowHolder.isUserInteractionEnabled = false
+        arrowHolder.translatesAutoresizingMaskIntoConstraints = false
         arrow.translatesAutoresizingMaskIntoConstraints = false
         refreshControl.addTarget(self, action: #selector(refreshControlDidTrigger), for: .valueChanged)
         container.insertSubview(refreshScrollView, belowSubview: geckoView)
         // Above the page: the page itself is moved down inside GeckoView, so a
         // view behind GeckoView stays hidden.
-        container.insertSubview(arrow, aboveSubview: geckoView)
+        container.insertSubview(arrowHolder, aboveSubview: geckoView)
+        arrowHolder.addSubview(arrow)
         arrow.isUserInteractionEnabled = false
+        let side = arrow.image?.size.width ?? 36
         NSLayoutConstraint.activate([
-            arrow.centerXAnchor.constraint(equalTo: geckoView.centerXAnchor),
-            arrow.topAnchor.constraint(equalTo: geckoView.topAnchor, constant: 14),
+            arrowHolder.centerXAnchor.constraint(equalTo: geckoView.centerXAnchor),
+            arrowHolder.topAnchor.constraint(equalTo: geckoView.topAnchor, constant: 14),
+            arrowHolder.widthAnchor.constraint(equalToConstant: side),
+            arrowHolder.heightAnchor.constraint(equalToConstant: side),
+            arrow.centerXAnchor.constraint(equalTo: arrowHolder.centerXAnchor),
+            arrow.centerYAnchor.constraint(equalTo: arrowHolder.centerYAnchor),
+            arrow.widthAnchor.constraint(equalToConstant: side),
+            arrow.heightAnchor.constraint(equalToConstant: side),
         ])
         NSLayoutConstraint.activate([
             refreshScrollView.topAnchor.constraint(equalTo: geckoView.topAnchor),
@@ -80,27 +94,27 @@ final class GeckoPullToRefresh: NSObject, UIScrollViewDelegate {
         maxPull = max(maxPull, pull)
         refreshControl.alpha = 0
         if refreshControl.isRefreshing {
-            arrow.alpha = 0
+            arrowHolder.alpha = 0
         } else {
             let progress = min(pull / refreshThreshold, 1)
-            arrow.alpha = pull > 8 ? progress : 0
-            // Follows the finger down, and turns up (animated) once releasing
-            // will refresh.
+            arrowHolder.alpha = pull > 8 ? progress : 0
+            // Follows the finger down, centred on the page.
+            arrowHolder.transform = CGAffineTransform(translationX: 0, y: min(pull, refreshThreshold) * 0.5 - 20)
+            // Turns about its centre over the last part of the pull, pointing
+            // up when releasing will refresh.
+            let turn = min(max((progress - 0.55) / 0.45, 0), 1)
+            let eased = turn * turn * (3 - 2 * turn)
+            arrow.transform = CGAffineTransform(rotationAngle: .pi * eased)
             let ready = progress >= 1
-            let move = CGAffineTransform(translationX: 0, y: min(pull, refreshThreshold) * 0.5 - 20)
-            let target = ready ? move.rotated(by: .pi) : move
             if ready != arrowIsUp {
                 arrowIsUp = ready
-                UIView.animate(withDuration: 0.2) { self.arrow.transform = target }
                 if ready { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-            } else {
-                arrow.transform = target
             }
         }
     }
 
     @objc private func refreshControlDidTrigger() {
-        arrow.alpha = 0
+        arrowHolder.alpha = 0
         onRefresh()
         // Hand the page back right away: the loading bar takes over.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [refreshControl] in
@@ -119,21 +133,35 @@ extension UIImage {
 
     /// An SF Symbol filled with FireGecko's gradient: green on the side of the
     /// screen edge it comes from, yellow towards the middle of the screen.
-    static func fireGeckoGradientSymbol(_ name: String, pointSize: CGFloat, edgeAt edge: FireGeckoGradientEdge) -> UIImage? {
+    /// `square`: drawn in the middle of a square image, so the symbol turns
+    /// about its own centre.
+    static func fireGeckoGradientSymbol(_ name: String, pointSize: CGFloat, edgeAt edge: FireGeckoGradientEdge,
+                                        square: Bool = false) -> UIImage? {
         let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
         guard let symbol = UIImage(systemName: name, withConfiguration: config)?
             .withTintColor(.black, renderingMode: .alwaysOriginal) else { return nil }
         let green = UIColor(red: 0.30, green: 0.76, blue: 0.23, alpha: 1).cgColor
         let yellow = UIColor(red: 1.0, green: 0.82, blue: 0.12, alpha: 1).cgColor
-        let renderer = UIGraphicsImageRenderer(size: symbol.size)
+        let side = ceil(max(symbol.size.width, symbol.size.height))
+        let size = square ? CGSize(width: side, height: side) : symbol.size
+        let renderer = UIGraphicsImageRenderer(size: size)
         return renderer.image { context in
-            let rect = CGRect(origin: .zero, size: symbol.size)
+            // In a square, the glyph itself (the symbol without its baseline
+            // padding, `alignmentRectInsets`) goes in the middle.
+            let glyph = CGRect(origin: .zero, size: symbol.size).inset(by: symbol.alignmentRectInsets)
+            let rect = square
+                ? CGRect(x: size.width / 2 - glyph.midX, y: size.height / 2 - glyph.midY,
+                         width: symbol.size.width, height: symbol.size.height)
+                : CGRect(origin: .zero, size: symbol.size)
             let cg = context.cgContext
             guard let gradient = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [green, yellow] as CFArray, locations: [0, 1]
             ) else { return }
-            let end = edge == .top ? CGPoint(x: 0, y: rect.maxY) : CGPoint(x: rect.maxX, y: 0)
-            cg.drawLinearGradient(gradient, start: .zero, end: end, options: [])
+            let end = edge == .top ? CGPoint(x: rect.minX, y: rect.maxY) : CGPoint(x: rect.maxX, y: rect.minY)
+            // Only under the symbol: `destinationIn` below clears nothing
+            // outside the rectangle it draws in.
+            cg.clip(to: rect)
+            cg.drawLinearGradient(gradient, start: rect.origin, end: end, options: [])
             symbol.draw(in: rect, blendMode: .destinationIn, alpha: 1)
         }
     }
@@ -154,7 +182,7 @@ extension GeckoPullToRefresh: GeckoViewInteractionDelegate {
     nonisolated func touchSequenceDidEnd(_ sequenceID: UInt64) {
         MainActor.assumeIsolated {
             if maxPull > 1 {
-                GeckoDiagnostics.log("refresh", "pull \(Int(maxPull)) pt (overscroll \(Int(overscrollPull))), arrow alpha \(String(format: "%.2f", arrow.alpha)), offset \(Int(refreshScrollView.contentOffset.y))")
+                GeckoDiagnostics.log("refresh", "pull \(Int(maxPull)) pt (overscroll \(Int(overscrollPull))), arrow alpha \(String(format: "%.2f", arrowHolder.alpha)), offset \(Int(refreshScrollView.contentOffset.y))")
             }
             maxPull = 0
             refreshScrollView.endPan()

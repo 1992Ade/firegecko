@@ -57,7 +57,7 @@ enum GeckoExternalApps {
             GeckoDiagnostics.log("apps", "declined \(appURL)")
             return false
         }
-        let opened = await UIApplication.shared.open(appURL)
+        let opened = await openApp(appURL)
         GeckoDiagnostics.log("apps", "opened \(appURL) → \(opened)")
         return opened
     }
@@ -84,6 +84,14 @@ enum GeckoExternalApps {
             return
         }
         if let lastAsked, lastAsked.url == key, Date().timeIntervalSince(lastAsked.time) < 5 { return }
+        // No app installed for this link (Telegram's "Open in Telegram" button
+        // without Telegram): nothing to ask; an Android intent link loads its
+        // fallback page.
+        if hasNoApp(for: target) {
+            GeckoDiagnostics.log("apps", "no app for \(GeckoDiagnostics.short(target))")
+            if let fallback = intent?.fallbackURL { loadFallback(fallback) }
+            return
+        }
         lastAsked = (key, Date())
         askingSince = Date()
         pendingTarget = target
@@ -93,11 +101,21 @@ enum GeckoExternalApps {
         let chosen = pendingTarget ?? target
         pendingTarget = nil
         guard confirmed else { return }
-        let opened = await UIApplication.shared.open(chosen)
+        let opened = await openApp(chosen)
         GeckoDiagnostics.log("apps", "opened \(GeckoDiagnostics.short(chosen)) → \(opened)")
         if !opened, let fallback = intent?.fallbackURL {
             loadFallback(fallback)
         }
+    }
+
+    /// Opens the app; a link written without "//" ("tg:resolve?domain=…", as
+    /// t.me's own button writes it) is tried again as "tg://resolve?domain=…".
+    private static func openApp(_ url: URL) async -> Bool {
+        if await UIApplication.shared.open(url) { return true }
+        let string = url.absoluteString
+        guard let scheme = url.scheme, !string.hasPrefix(scheme + "://"),
+              let slashed = URL(string: scheme + "://" + String(string.dropFirst(scheme.count + 1))) else { return false }
+        return await UIApplication.shared.open(slashed)
     }
 
     private static func confirm(_ url: URL, from presenter: UIViewController) async -> Bool {
@@ -131,16 +149,27 @@ extension GeckoExternalApps {
     /// The installed app that handles `url`, from LaunchServices
     /// (LSApplicationWorkspace, available without a sandbox).
     static func appName(for url: URL) -> String? {
+        guard let app = installedApps(for: url)?.first else { return nil }
+        return app.value(forKey: "localizedName") as? String
+    }
+
+    /// True only when LaunchServices answered and no other app opens `url`
+    /// (false when it couldn't be asked: then the question is still shown).
+    static func hasNoApp(for url: URL) -> Bool {
+        installedApps(for: url)?.isEmpty == true
+    }
+
+    /// The other apps that open `url`, or nil if LaunchServices can't be asked.
+    private static func installedApps(for url: URL) -> [NSObject]? {
         guard let workspaceClass = NSClassFromString("LSApplicationWorkspace") as? NSObject.Type else { return nil }
         let defaultSelector = NSSelectorFromString("defaultWorkspace")
         let appsSelector = NSSelectorFromString("applicationsAvailableForOpeningURL:")
         guard workspaceClass.responds(to: defaultSelector),
               let workspace = workspaceClass.perform(defaultSelector)?.takeUnretainedValue() as? NSObject,
               workspace.responds(to: appsSelector),
-              let apps = workspace.perform(appsSelector, with: url)?.takeUnretainedValue() as? [NSObject],
-              let app = apps.first(where: { ($0.value(forKey: "bundleIdentifier") as? String) != Bundle.main.bundleIdentifier })
+              let apps = workspace.perform(appsSelector, with: url)?.takeUnretainedValue() as? [NSObject]
         else { return nil }
-        return app.value(forKey: "localizedName") as? String
+        return apps.filter { ($0.value(forKey: "bundleIdentifier") as? String) != Bundle.main.bundleIdentifier }
     }
 }
 

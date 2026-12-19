@@ -45,7 +45,9 @@ enum GeckoRuntimePreferences {
         ])
 
         GeckoRuntime.setDefaultPrefs(mobileTuning)
+        GeckoRuntime.setDefaultPrefs(webGLIdentity)
         applyContentBlocking()
+        GeckoBlockedSites.applyTrackerExceptions()
         NotificationCenter.default.addObserver(
             forName: .contentBlockerTabSetupRequired, object: nil, queue: .main
         ) { _ in
@@ -101,6 +103,16 @@ enum GeckoRuntimePreferences {
         "urlclassifier.delay_prefixes_crc32_check": true,
         "dom.max_script_run_time": 20,
         "layout.css.report_errors": false,
+    ]
+
+    /// The GPU name pages read through WebGL (WEBGL_debug_renderer_info): the
+    /// one Safari gives on an iPhone or iPad, "Apple GPU" by "Apple Inc.",
+    /// instead of Gecko's "Apple M1, or similar" (a Mac's), so it agrees with
+    /// FireGecko's iPhone identity.
+    private static let webGLIdentity: [String: Any] = [
+        "webgl.override-unmasked-renderer": "Apple GPU",
+        "webgl.override-unmasked-vendor": "Apple Inc.",
+        "webgl.sanitize-unmasked-renderer": false,
     ]
 
     /// Firefox's Enhanced Tracking Protection setting, applied to Gecko.

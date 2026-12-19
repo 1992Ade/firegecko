@@ -62,8 +62,15 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
 
     func geckoWebView(_ webView: GeckoWebView, didCommit url: URL) {
         guard let tab = tabManager[webView] else { return }
+        let wasBlank = tab.url == nil || tab.url?.absoluteString == "about:blank"
         tab.url = url
         tab.consecutiveCrashes = 0
+        // A new tab opened by a page starts on about:blank, and Firefox only
+        // replaces that address in the toolbar once the page has finished
+        // loading: show the page's address as soon as it commits.
+        if wasBlank, url.absoluteString != "about:blank", tab === tabManager.selectedTab {
+            updateUIForReaderHomeStateForTab(tab)
+        }
     }
 
     func geckoWebView(_ webView: GeckoWebView, didFinishLoading success: Bool) {
