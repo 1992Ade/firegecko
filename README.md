@@ -8,7 +8,7 @@ FireGecko is a **Gecko-based** web browser for iOS, distributed for TrollStore:
 - running on **Gecko**, the engine of Firefox, brought to iOS by [Reynard](https://github.com/minh-ton/reynard-browser) instead of WebKit;
 - with **web apps**: any site on the Home Screen as a web clip that opens it full screen, separate from the browser.
 
-Version 1.7.2 · iOS 15 and later · [what's new](docs/releases/1.7.2.md).
+Version 1.7.3 · iOS 15 and later · [what's new](docs/releases/1.7.3.md).
 
 > **iPhone or iPad on iOS 12 or later, but older than iOS 15?** FireGecko's
 > version for older iOS is in [**Versions for iOS 12 (Jailbreak + AppSync)**](https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync),
@@ -61,10 +61,10 @@ an app to **User**. FireGecko itself works either way, but **web apps need
 System**: registered as User, their Home Screen icons open in Safari instead of
 FireGecko. Keep (or set back) FireGecko on System.
 
-The **default browser** row does not show up in iOS Settings for TrollStore
-apps (iOS only trusts the browser permission when an Apple profile confirms
-it). FireGecko asks iOS itself instead: **FireGecko's Settings → Set as Default
-Browser** (being tested; iOS's answer goes to the diagnostic journal).
+FireGecko **cannot be the default browser**. iOS only accepts a browser whose
+permission an Apple provisioning profile confirms, and a TrollStore app has no
+such profile: Settings doesn't list it, and when FireGecko asked iOS directly,
+iOS refused ("Invalid parameter not satisfying: appRecord.webBrowser").
 
 > [!NOTE]
 > On a jailbroken device, disable tweak injection for the browser and its extensions using tools such as [Choicy](https://github.com/opa334/Choicy).
@@ -102,8 +102,7 @@ can't create a WebGL 2 context, Gecko uses iOS's OpenGL ES 3.
 
 ## Known issues
 
-- **Default browser:** iOS Settings doesn't offer FireGecko; use FireGecko's
-  own "Set as Default Browser" (see above, being tested).
+- **Default browser:** not possible with TrollStore (see above).
 - **Sites protected by DataDome** (TheFork, Leboncoin, BlaBlaCar…) may block
   every browser on a network address they have flagged, Safari included. On
   mobile data they work. If a site keeps blocking you on Wi-Fi, stop visiting

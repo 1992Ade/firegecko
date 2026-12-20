@@ -6,7 +6,7 @@ import OnboardingKit
 import Shared
 
 /// FireGecko's first-run tour, built on Firefox's onboarding cards: welcome,
-/// web apps, default browser (through TrollStore), address bar position,
+/// web apps, address bar position,
 /// theme, tracking protection, notifications and the Firefox account.
 enum FireGeckoOnboarding {
     private static let logo = "onboardingWelcome"
@@ -46,24 +46,6 @@ enum FireGeckoOnboarding {
                 "Ouvre un site, puis Partager → Sur l’écran d’accueil. Son icône l’ouvre en plein écran, avec ses propres comptes et cookies, à part du navigateur."),
             buttons: OnboardingButtons(primary: next),
             a11yIdRoot: a11yIdRoot))
-
-        cards.append(basic(
-            name: "firegecko-default-browser", order: 14, image: "onboardingFoxyWindow",
-            title: fgLocalized("Make FireGecko your default browser", "FireGecko par défaut"),
-            body: fgLocalized(
-                "Links from Mail, Messages and other apps can open in FireGecko. With TrollStore, FireGecko asks iOS itself.",
-                "Les liens de Mail, Messages et des autres apps peuvent s’ouvrir dans FireGecko. Avec TrollStore, FireGecko le demande lui-même à iOS."),
-            buttons: OnboardingButtons(
-                primary: OnboardingButtonInfoModel(title: fgLocalized("Show me how", "Comment faire ?"),
-                                                   action: .openInstructionsPopup),
-                secondary: later),
-            a11yIdRoot: a11yIdRoot,
-            instructionsPopup: OnboardingInstructionsPopupInfoModel(
-                title: fgLocalized("Default browser", "Navigateur par défaut"),
-                instructionSteps: defaultBrowserSteps,
-                buttonTitle: fgLocalized("Got it", "Compris"),
-                buttonAction: .dismissAndNextCard,
-                a11yIdRoot: a11yIdRoot)))
 
         if let toolbar {
             // A shorter title and no description: Firefox's text ran over the pictures.
@@ -119,15 +101,6 @@ enum FireGeckoOnboarding {
             a11yIdRoot: a11yIdRoot))
 
         return cards
-    }
-
-    static var defaultBrowserSteps: [String] {
-        [
-            fgLocalized("Open FireGecko's menu, then Settings.",
-                        "Ouvre le menu de FireGecko, puis Paramètres."),
-            fgLocalized("Tap “Set as Default Browser”: FireGecko asks iOS directly (Settings doesn't list TrollStore apps).",
-                        "Touche « Définir comme navigateur par défaut » : FireGecko le demande directement à iOS (Réglages ne liste pas les apps TrollStore)."),
-        ]
     }
 
     private static func basic(

@@ -12,7 +12,7 @@ WORK_DIR="$DIST_DIR/FireGecko"
 ENTITLEMENTS="$ROOT_DIR/tools/firegecko/entitlements"
 PLIST_BUDDY=/usr/libexec/PlistBuddy
 # Version shown in the app and in the package name.
-FIREGECKO_VERSION="1.7.2"
+FIREGECKO_VERSION="1.7.3"
 OUTPUT="$DIST_DIR/FireGecko-$FIREGECKO_VERSION-TrollStore.tipa"
 
 BUNDLE_ID="com.1992ade.firegecko"

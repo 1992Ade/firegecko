@@ -62,13 +62,26 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
 
     func geckoWebView(_ webView: GeckoWebView, didCommit url: URL) {
         guard let tab = tabManager[webView] else { return }
-        let wasBlank = tab.url == nil || tab.url?.absoluteString == "about:blank"
+        let previous = tab.url
+        let wasBlank = previous == nil || previous?.absoluteString == "about:blank"
+        let wasHome = previous.flatMap { InternalURL($0)?.isAboutHomeURL } ?? false
+        let isHome = InternalURL(url)?.isAboutHomeURL ?? false
         tab.url = url
         tab.consecutiveCrashes = 0
-        // A new tab opened by a page starts on about:blank, and Firefox only
-        // replaces that address in the toolbar once the page has finished
-        // loading: show the page's address as soon as it commits.
-        if wasBlank, url.absoluteString != "about:blank", tab === tabManager.selectedTab {
+        guard tab === tabManager.selectedTab else { return }
+        let isBlank = url.absoluteString == "about:blank"
+        if wasHome != isHome || (wasBlank && !isHome && !isBlank) {
+            // From the home page to a page (or back): swap the native home
+            // panel for the web view as soon as the page commits, as Firefox
+            // does with WebKit in webView(_:didCommit:). Without this, the
+            // home panel covered a loaded page until something else refreshed
+            // the screen (opening the menu).
+            updateUIForReaderHomeStateForTab(tab, focusUrlBar: true)
+            updateInContentHomePanel(url, focusUrlBar: true)
+        } else if wasBlank, !isBlank {
+            // A new tab opened by a page starts on about:blank, and Firefox only
+            // replaces that address in the toolbar once the page has finished
+            // loading: show the page's address as soon as it commits.
             updateUIForReaderHomeStateForTab(tab)
         }
     }

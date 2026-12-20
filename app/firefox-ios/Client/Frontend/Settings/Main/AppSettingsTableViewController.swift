@@ -325,7 +325,11 @@ class AppSettingsTableViewController: SettingsTableViewController,
     override func generateSettings() -> [SettingSection] {
         setupDataSettings()
         var settings = [SettingSection]()
-        settings += getDefaultBrowserSetting()
+        // FireGecko: no "Set as Default Browser" row. iOS only makes an app the
+        // default browser when an Apple profile validates its browser
+        // entitlement; asked directly, LaunchServices answers "Invalid
+        // parameter not satisfying: appRecord.webBrowser" for a TrollStore app
+        // (diagnostic journal, FireGecko 1.7.2).
         settings += getAccountSetting()
         settings += getGeneralSettings()
         settings += getPrivacySettings()

@@ -363,6 +363,22 @@ Gecko's GPU blocklist has no entries for Apple GPUs on iOS and refused WebGL2
 Where: `patches/mobile/ios/app/mobile.js.patch`,
 `app/GeckoEngine/GeckoRuntimePreferences.swift`.
 
+## Default browser
+
+### Not possible without an Apple profile (checked)
+
+TrollStore keeps the `com.apple.developer.web-browser` entitlement in the
+signature, but LaunchServices reports `profileValidated = 0`, drops the app's
+`http`/`https` URL schemes, and `LSApplicationRecord.isWebBrowser` is false.
+iOS Settings then shows no "Default Browser App" row. Calling
+`-[LSApplicationWorkspace setDefaultWebBrowserToApplicationRecord:completionHandler:]`
+directly raises `NSInternalInconsistencyException: Invalid parameter not
+satisfying: appRecord.webBrowser` (FireGecko 1.7.2, iOS 15.8.8). A completion
+block built inside a `@MainActor` function also crashes under Swift 6, because
+LaunchServices calls it off the main thread. FireGecko removed the option; only
+an Apple-approved profile (or a jailbreak tweak) can make a Gecko browser the
+default.
+
 ## PDF
 
 ### pdf.js without its download bar on iOS
