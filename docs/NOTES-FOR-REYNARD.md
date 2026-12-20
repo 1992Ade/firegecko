@@ -117,7 +117,12 @@ the computer or Android identity.
 Where: `app/GeckoEngine/GeckoWebsiteMode.swift`, `GeckoRuntimePreferences.swift`.
 
 ### Bot protections need their script: tracking protection off for those sites
-*Checked: not yet (next FireGecko build).*
+*Checked: partly. On 4G, TheFork loads and reloads without a block. On a home
+Wi-Fi address that DataDome had flagged during our tests, the block stays:
+Safari on another phone needed 4G to get through too, and one visit from
+FireGecko on that Wi-Fi blocked the address again. The address's reputation
+weighs more than the browser here; both bot-test pages (deviceandbrowserinfo,
+CreepJS) see FireGecko as human.*
 
 On TheFork the DataDome puzzle passed, then the next page was blocked again.
 DataDome checks the browser with its script on every page; with tracking
