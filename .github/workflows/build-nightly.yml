@@ -21,3 +21,49 @@ jobs:
     with:
       checkout_ref: ${{ github.sha }}
       nightly: true
+
+  # Publishes the build as the release of the version set in
+  # tools/firegecko/package-tipa.sh, marked as the latest release: created on
+  # the first build of a version, its package replaced by the later ones.
+  # Notes: docs/releases/<version>.md.
+  release:
+    name: Publish the release
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download the package
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: FireGecko*
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^FIREGECKO_VERSION="\(.*\)"$/\1/p' tools/firegecko/package-tipa.sh)
+          test -n "$version"
+          notes="docs/releases/$version.md"
+          [ -f "$notes" ] || { echo "FireGecko $version" > /tmp/notes.md; notes=/tmp/notes.md; }
+          ls -l dist
+          if gh release view "$version" --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit "$version" --repo "$REPO" --title "FireGecko $version" \
+              --notes-file "$notes" --draft=false --latest
+            gh release upload "$version" dist/FireGecko-TrollStore.tipa --clobber --repo "$REPO"
+          else
+            gh release create "$version" dist/FireGecko-TrollStore.tipa --repo "$REPO" \
+              --target "$SHA" --title "FireGecko $version" --notes-file "$notes" --latest
+          fi

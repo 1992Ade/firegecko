@@ -46,7 +46,7 @@ $PLIST_BUDDY -c "Set :AppIdentifierPrefix FIREGECKO" "$APP/Info.plist" 2>/dev/nu
 $PLIST_BUDDY -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
 
 # FireGecko's own version (Firefox's version number stays in the build only).
-FIREGECKO_VERSION="1.6.0"
+FIREGECKO_VERSION="1.7.0"
 FIREGECKO_BUILD="${GITHUB_RUN_NUMBER:-1}"
 for plist in "$APP/Info.plist" "$APP/PlugIns/$HELPER/Info.plist"; do
 	$PLIST_BUDDY -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" "$plist"
