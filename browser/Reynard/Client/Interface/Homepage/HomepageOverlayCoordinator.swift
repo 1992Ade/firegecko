@@ -65,17 +65,8 @@ final class HomepageOverlayCoordinator {
     
     // MARK: - State
     
-    func isHomepageTab(_ tab: Tab) -> Bool {
-        guard tab.state.loadError == nil,
-              showsHomepageForBlankTabs || tab.state.showsStartupHomepage else {
-            return false
-        }
-        
-        return isBlankTab(tab)
-    }
-    
     func updatePresentation(animated: Bool) {
-        let showsHomepage = tabManager.selectedTab.map(isHomepageTab) == true
+        let showsHomepage = tabManager.selectedTab?.showsHomepage == true
         contentView.setWebVisibility(showsHomepage ? .hidden : .visible)
         
         guard let presentation = homepagePresentation else {
@@ -85,6 +76,26 @@ final class HomepageOverlayCoordinator {
         
         toolbarController.lock(for: .homepageOverlay)
         presentHomepage(presentation, animated: animated)
+    }
+    
+    func preloadHomepage() {
+        guard let delegate,
+              homepageViewController.parent == nil else {
+            return
+        }
+        
+        let presentation = HomepagePresentation(
+            host: .embedded,
+            contentMode: embeddedContentMode(layout: delegate.homepageLayout),
+            showsBackground: true
+        )
+        overlayCoordinator.preloadEmbedded(homepageViewController, for: .homepage) {
+            homepageViewController.setPrivateBrowsing(isPrivateBrowsing)
+            homepageViewController.setContentMode(presentation.contentMode)
+            homepageViewController.setShowsBackground(presentation.showsBackground)
+            homepageViewController.prepareForPresentation(resetNavigation: true)
+            configureOverlay(for: presentation)
+        }
     }
     
     func updateVisibleContentInsets() {
@@ -99,7 +110,7 @@ final class HomepageOverlayCoordinator {
     
     func tabOverviewWillPresent() {
         if let tab = tabManager.selectedTab,
-           isHomepageTab(tab) {
+           tab.showsHomepage {
             return
         }
         
@@ -121,7 +132,7 @@ final class HomepageOverlayCoordinator {
         }
         
         let isShowingHomepageTab = overlayCoordinator.isPresented(.homepage, on: .embedded)
-        && tabManager.selectedTab.map(isHomepageTab) == true
+        && tabManager.selectedTab?.showsHomepage == true
         let isConfiguredForTab = homepageViewController.isPrivateBrowsing == tab.isPrivate
         && homepageViewController.contentMode == embeddedContentMode(layout: delegate.homepageLayout)
         guard isShowingHomepageTab,
@@ -240,7 +251,7 @@ final class HomepageOverlayCoordinator {
         }
         
         if let tab = tabManager.selectedTab,
-           isHomepageTab(tab) {
+           tab.showsHomepage {
             return HomepagePresentation(
                 host: .embedded,
                 contentMode: embeddedContentMode(layout: delegate.homepageLayout),
@@ -267,32 +278,11 @@ final class HomepageOverlayCoordinator {
             return false
         }
         
-        return isBlankTab(tab)
+        return tab.isBlank
     }
     
     private var isPrivateBrowsing: Bool {
         return tabManager.selectedTab?.isPrivate == true
-    }
-    
-    private var showsHomepageForBlankTabs: Bool {
-        return Prefs.NewTabSettings.newTabDisplayOption == .homepage
-    }
-    
-    private func isBlankTab(_ tab: Tab) -> Bool {
-        if case let .pending(value) = tab.state.displayState {
-            return isBlankURL(value)
-        }
-        
-        return isBlankURL(tab.url)
-    }
-    
-    private func isBlankURL(_ urlString: String?) -> Bool {
-        guard let urlString = urlString?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !urlString.isEmpty else {
-            return true
-        }
-        
-        return urlString.lowercased().hasPrefix("about:blank")
     }
     
     private func presentationForFocusedAddressBar(
@@ -398,6 +388,10 @@ extension HomepageOverlayCoordinator: AddressBarSearchDelegate {
 // MARK: - Homepage Section Delegate
 
 extension HomepageOverlayCoordinator: HomepageSectionDelegate {
+    var homepageShouldDeferLoadingContentUntilKeyboardAnimatesIn: Bool {
+        return !(tabManager.selectedTab?.isBlank ?? false)
+    }
+    
     func homepageDidRequestOpenURL(_ url: URL, disposition: TabOpenDisposition) {
         overlayCoordinator.clearAddressBarScrollDismissal(for: .homepage)
         browserChrome.addressBar.setEditingState(.inactive)

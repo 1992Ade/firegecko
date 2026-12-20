@@ -87,6 +87,24 @@ extension Tab {
         return url
     }
     
+    var isBlank: Bool {
+        if case let .pending(value) = state.displayState {
+            return URLUtils.isBlankURL(value)
+        }
+        
+        return URLUtils.isBlankURL(url)
+    }
+    
+    var showsHomepage: Bool {
+        let showsHomepageForBlankTabs = Prefs.NewTabSettings.newTabDisplayOption == .homepage
+        guard state.loadError == nil,
+              showsHomepageForBlankTabs || state.showsStartupHomepage else {
+            return false
+        }
+        
+        return isBlank
+    }
+    
     var displayedSessionState: GeckoSessionState? {
         guard state.displayedHistoryEntry != nil,
               state.matchingHistoryEntry == state.displayedHistoryEntry else {
@@ -104,6 +122,18 @@ extension Tab {
         return NavigationPreviewImages(
             backImage: navigationHistoryStore.thumbnail(for: sessionState.backHistory.first?.identifier, in: id),
             forwardImage: navigationHistoryStore.thumbnail(for: sessionState.forwardHistory.first?.identifier, in: id)
+        )
+    }
+    
+    var navigationToolbarRequirements: (back: Bool, forward: Bool) {
+        guard let sessionState = displayedSessionState else {
+            return (false, false)
+        }
+        
+        let navigationHistoryStore = NavigationHistoryStore.shared
+        return (
+            navigationHistoryStore.requiresToolbar(for: sessionState.backHistory.first?.identifier, in: id),
+            navigationHistoryStore.requiresToolbar(for: sessionState.forwardHistory.first?.identifier, in: id)
         )
     }
 }

@@ -72,10 +72,9 @@ extension BrowserViewController: AddressBarDelegate, AddressBarGestureDelegate {
         let selectedTab = tabManager.selectedTab
         return AddressBarMenu.AudioState(
             playingTabs: playingTabs.map { tab in
-                let title = tab.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                return AddressBarMenu.AudioTabItem(
+                AddressBarMenu.AudioTabItem(
                     id: tab.id,
-                    title: title.isEmpty ? tab.url ?? NSLocalizedString("Untitled", comment: "") : title,
+                    title: URLUtils.titleDisplayString(for: tab.title, url: tab.url),
                     favicon: tab.favicon,
                     isMuted: tab.isMuted
                 )
@@ -210,6 +209,10 @@ extension BrowserViewController: AddressBarDelegate, AddressBarGestureDelegate {
     
     var isSearchFocused: Bool {
         return searchOverlayCoordinator.isFocused
+    }
+    
+    var isToolbarMinimized: Bool {
+        return toolbarController.isToolbarMinimized
     }
     
     var isTabOverviewPresented: Bool {
