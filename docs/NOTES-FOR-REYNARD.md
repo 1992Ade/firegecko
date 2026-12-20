@@ -330,15 +330,15 @@ and closed web apps kept their window and kept running in the content process.
 FireGecko calls `GeckoSession.close()` when the tab or web app is closed.
 
 ### Utilities that left the framework
-*Not a change, a pitfall for embedders.*
+*Not a problem in Reynard, a note for embedders.*
 
-Since b411cff4, `Shared/Utils.m` (`getEntitlementValue`, `spawnRoot`, used to
-attach the JIT) is no longer built into GeckoView.framework. An app that links
-the framework and attaches the JIT itself must now compile those files; the
-symptom is a link error.
-
-## Graphics
-
+Since b411cff4 (jetsam control replaced by RunningBoard), GeckoView no longer
+needs `Shared/Utils.m`, so it is no longer built into GeckoView.framework; the
+Reynard app compiles it itself. An app that only links the framework and
+attaches the JIT itself (`getEntitlementValue`, `spawnRoot`) gets a link error
+and must compile those helpers too. FireGecko does, in
+`app/GeckoEngine/Support/GeckoUtils.m`, the same code as Reynard's current
+`Utils.m`.
 ### WebGL2 through EAGL when ANGLE has no config
 *Checked: yes (A9: webglreport.com reports WebGL 2, renderer "Apple A9 GPU",
 "OpenGL ES 3.0 Metal", WSI EAGL).*
