@@ -2523,6 +2523,7 @@
 		4F4938454A3ACDEA110FAD2D /* GeckoPullToRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */; };
 		51799EF827E2ED1C4A5E810A /* GeckoBlockedSites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */; };
 		E3CF96065CC329F8230428CA /* GeckoDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */; };
+		883A0534E736F9598E17CAF9 /* GeckoDefaultBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BD2C235C17D15BBD613A904 /* GeckoDefaultBrowser.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12803,6 +12804,7 @@
 		CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoPullToRefresh.swift"; path = "../GeckoEngine/GeckoPullToRefresh.swift"; sourceTree = SOURCE_ROOT; };
 		6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoBlockedSites.swift"; path = "../GeckoEngine/GeckoBlockedSites.swift"; sourceTree = SOURCE_ROOT; };
 		40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoDiagnostics.swift"; path = "../GeckoEngine/GeckoDiagnostics.swift"; sourceTree = SOURCE_ROOT; };
+		9BD2C235C17D15BBD613A904 /* GeckoDefaultBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoDefaultBrowser.swift"; path = "../GeckoEngine/GeckoDefaultBrowser.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18473,6 +18475,7 @@
 				CD21F1EF02B23F08F9B5EE9D /* GeckoPullToRefresh.swift */,
 				6C9AFDD96EA6224FDEA646BE /* GeckoBlockedSites.swift */,
 				40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */,
+				9BD2C235C17D15BBD613A904 /* GeckoDefaultBrowser.swift */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21566,6 +21569,7 @@
 				4F4938454A3ACDEA110FAD2D /* GeckoPullToRefresh.swift in Sources */,
 				51799EF827E2ED1C4A5E810A /* GeckoBlockedSites.swift in Sources */,
 				E3CF96065CC329F8230428CA /* GeckoDiagnostics.swift in Sources */,
+				883A0534E736F9598E17CAF9 /* GeckoDefaultBrowser.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
