@@ -46,12 +46,23 @@ publicly, which makes it clearly worse:
 - The app must be **re-signed every 7 days** with a free Apple account.
 - **Web apps** cannot be added silently: each one would need a configuration
   profile installed by hand in Settings.
-- iOS keeps **less memory** for the app, so heavy pages are closed sooner, and
-  FireGecko cannot be the **default browser**.
+- iOS keeps **less memory** for the app, so heavy pages are closed sooner.
 
 The devices that cannot use TrollStore (iOS 17.0.1 and later without a
 jailbreak) can update to a recent iOS where Safari works well, so a sideloaded
 build is not a priority. It may come later.
+
+### TrollStore registration: keep “System”
+
+TrollStore registers apps as **System** by default; its app page can switch
+an app to **User**. FireGecko itself works either way, but **web apps need
+System**: registered as User, their Home Screen icons open in Safari instead of
+FireGecko. Keep (or set back) FireGecko on System.
+
+The **default browser** choice does not show up in Settings yet, whatever the
+registration: this is being looked into. The diagnostic journal's first line
+(Settings → Privacy → Diagnostic Journal) shows the registration and whether
+iOS sees FireGecko's default-browser permission.
 
 > [!NOTE]
 > On a jailbroken device, disable tweak injection for the browser and its extensions using tools such as [Choicy](https://github.com/opa334/Choicy).

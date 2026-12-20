@@ -111,8 +111,7 @@ OS X; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0`, `navigator.platform`
 "Apple GPU", `webgl.override-unmasked-vendor` "Apple Inc.",
 `webgl.sanitize-unmasked-renderer` false, instead of "Apple M1, or similar").
 Google keeps the Chrome-for-Android user agent, Google's sign-in and
-addons.mozilla.org Firefox for Android's. Each site can still be switched to
-the computer or Android identity.
+addons.mozilla.org Firefox for Android's.
 
 Where: `app/GeckoEngine/GeckoWebsiteMode.swift`, `GeckoRuntimePreferences.swift`.
 
@@ -129,7 +128,10 @@ DataDome checks the browser with its script on every page; with tracking
 protection on in every tab, the fingerprinting and tracker lists can hold that
 script back and the clearance is withdrawn. FireGecko adds the
 `trackingprotection` permission (Firefox's shield switch) for the sites known to
-use DataDome and for any site that showed a DataDome block.
+use DataDome (TheFork, Leboncoin, BlaBlaCar). A first version also listed the
+sites that blocked FireGecko in Settings and switched their identity; it was
+removed, since the block followed the network address and the detection
+depended on `onSubframeLoadRequest` (below).
 
 Where: `allowTrackers(on:)` in `app/GeckoEngine/GeckoBlockedSites.swift`.
 

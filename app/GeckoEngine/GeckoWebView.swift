@@ -639,19 +639,6 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
         let scheme = frameURL?.scheme?.lowercased() ?? ""
         let frameText = String(request.uri.prefix(160))
         await MainActor.run { GeckoDiagnostics.log("subframe", frameText) }
-        if let frameURL, ["http", "https"].contains(scheme) {
-            await MainActor.run { [weak self] in
-                guard let owner = self?.owner, let pageURL = owner.url,
-                      GeckoBlockedSites.noteSubframe(frameURL, in: pageURL) else { return }
-                // Blocked: the site now has another identity; start it again
-                // from scratch with it.
-                let site = GeckoBlockedSites.site(for: pageURL.host?.lowercased() ?? "")
-                Task { @MainActor [weak owner] in
-                    await GeckoBlockedSites.clearData(site)
-                    owner?.load(URLRequest(url: pageURL))
-                }
-            }
-        }
         guard !Self.browserSchemes.contains(scheme) else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .deny }
         _ = await owner.decidePolicy(for: request)

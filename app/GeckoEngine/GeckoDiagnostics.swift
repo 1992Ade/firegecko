@@ -53,8 +53,28 @@ enum GeckoDiagnostics {
     static var text: String {
         let info = Bundle.main.infoDictionary
         let version = "\(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
-        let header = "FireGecko \(version) · iOS \(UIDevice.current.systemVersion)"
+        let header = "FireGecko \(version) · iOS \(UIDevice.current.systemVersion) · \(registration)"
         return ([header] + lines).joined(separator: "\n")
+    }
+
+    /// How iOS registered the app (TrollStore's "System" or "User") and
+    /// whether LaunchServices sees the default-browser entitlement, which
+    /// Settings needs to offer FireGecko as the default browser.
+    static var registration: String {
+        guard let proxyClass = NSClassFromString("LSApplicationProxy") as? NSObject.Type,
+              let bundleID = Bundle.main.bundleIdentifier else { return "registration ?" }
+        let selector = NSSelectorFromString("applicationProxyForIdentifier:")
+        guard proxyClass.responds(to: selector),
+              let proxy = proxyClass.perform(selector, with: bundleID)?.takeUnretainedValue() as? NSObject
+        else { return "registration ?" }
+        let type = proxy.responds(to: NSSelectorFromString("applicationType"))
+            ? (proxy.value(forKey: "applicationType") as? String ?? "?") : "?"
+        var browser = "?"
+        if proxy.responds(to: NSSelectorFromString("entitlements")),
+           let entitlements = proxy.value(forKey: "entitlements") as? [String: Any] {
+            browser = (entitlements["com.apple.developer.web-browser"] as? Bool) == true ? "yes" : "no"
+        }
+        return "registration \(type), default-browser entitlement \(browser)"
     }
 
     static func clear() {

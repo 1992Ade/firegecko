@@ -456,7 +456,6 @@ class AppSettingsTableViewController: SettingsTableViewController,
                                                         settingsDelegate: parentCoordinator))
         }
 
-        privacySettings.append(FireGeckoBlockedSitesSetting(delegate: settingsDelegate))
         privacySettings.append(FireGeckoDiagnosticsSetting(delegate: settingsDelegate))
         privacySettings.append(FireGeckoLinkSetting(.privacy, delegate: settingsDelegate))
 
