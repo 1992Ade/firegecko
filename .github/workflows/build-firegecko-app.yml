@@ -93,12 +93,12 @@ jobs:
           path: ${{ runner.temp }}/xcodebuild.log
           if-no-files-found: ignore
 
-      - name: Package FireGecko-TrollStore.tipa
+      - name: Package FireGecko-<version>-TrollStore.tipa
         run: ./tools/firegecko/package-tipa.sh "$PWD/dist/FireGecko.xcarchive"
 
-      - name: Upload FireGecko-TrollStore.tipa
+      - name: Upload FireGecko-<version>-TrollStore.tipa
         uses: actions/upload-artifact@v4
         with:
           name: FireGecko-TrollStore.tipa
-          path: dist/FireGecko-TrollStore.tipa
+          path: dist/FireGecko-*-TrollStore.tipa
           if-no-files-found: error

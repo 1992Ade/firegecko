@@ -62,8 +62,8 @@ jobs:
           if gh release view "$version" --repo "$REPO" >/dev/null 2>&1; then
             gh release edit "$version" --repo "$REPO" --title "FireGecko $version" \
               --notes-file "$notes" --draft=false --latest
-            gh release upload "$version" dist/FireGecko-TrollStore.tipa --clobber --repo "$REPO"
+            gh release upload "$version" dist/FireGecko-*-TrollStore.tipa --clobber --repo "$REPO"
           else
-            gh release create "$version" dist/FireGecko-TrollStore.tipa --repo "$REPO" \
+            gh release create "$version" dist/FireGecko-*-TrollStore.tipa --repo "$REPO" \
               --target "$SHA" --title "FireGecko $version" --notes-file "$notes" --latest
           fi

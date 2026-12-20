@@ -51,8 +51,8 @@ enum FireGeckoOnboarding {
             name: "firegecko-default-browser", order: 14, image: "onboardingFoxyWindow",
             title: fgLocalized("Make FireGecko your default browser", "FireGecko par défaut"),
             body: fgLocalized(
-                "Links from Mail, Messages and other apps can open in FireGecko. With TrollStore it takes a short detour.",
-                "Les liens de Mail, Messages et des autres apps peuvent s’ouvrir dans FireGecko. Avec TrollStore, il faut faire un petit détour."),
+                "Links from Mail, Messages and other apps can open in FireGecko. With TrollStore, FireGecko asks iOS itself.",
+                "Les liens de Mail, Messages et des autres apps peuvent s’ouvrir dans FireGecko. Avec TrollStore, FireGecko le demande lui-même à iOS."),
             buttons: OnboardingButtons(
                 primary: OnboardingButtonInfoModel(title: fgLocalized("Show me how", "Comment faire ?"),
                                                    action: .openInstructionsPopup),
@@ -123,12 +123,10 @@ enum FireGeckoOnboarding {
 
     static var defaultBrowserSteps: [String] {
         [
-            fgLocalized("In TrollStore, open FireGecko and set its registration to “User”.",
-                        "Dans TrollStore, touche FireGecko et passe son enregistrement sur « User »."),
-            fgLocalized("In Settings → FireGecko → Default Browser App, choose FireGecko.",
-                        "Dans Réglages → FireGecko → App de navigation par défaut, choisis FireGecko."),
-            fgLocalized("Back in TrollStore, set the registration to “System” again.",
-                        "Reviens dans TrollStore et remets l’enregistrement sur « System »."),
+            fgLocalized("Open FireGecko's menu, then Settings.",
+                        "Ouvre le menu de FireGecko, puis Paramètres."),
+            fgLocalized("Tap “Set as Default Browser”: FireGecko asks iOS directly (Settings doesn't list TrollStore apps).",
+                        "Touche « Définir comme navigateur par défaut » : FireGecko le demande directement à iOS (Réglages ne liste pas les apps TrollStore)."),
         ]
     }
 

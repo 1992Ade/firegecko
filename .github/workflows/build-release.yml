@@ -68,4 +68,4 @@ jobs:
           draft: true
           fail_on_unmatched_files: true
           files: |
-            dist/FireGecko-TrollStore.tipa
+            dist/FireGecko-*-TrollStore.tipa

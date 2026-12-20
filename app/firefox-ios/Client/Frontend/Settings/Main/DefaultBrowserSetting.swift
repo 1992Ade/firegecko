@@ -21,16 +21,24 @@ class DefaultBrowserSetting: Setting {
         TelemetryWrapper.gleanRecordEvent(category: .action,
                                           method: .open,
                                           object: .settingsMenuSetAsDefaultBrowser)
-        // FireGecko: with TrollStore the setting only appears for "User" apps,
-        // so explain the steps instead of opening Settings.
-        let alert = UIAlertController(
-            title: fgLocalized("Default browser", "Navigateur par défaut"),
-            message: FireGeckoOnboarding.defaultBrowserSteps.enumerated()
-                .map { "\($0.offset + 1). \($0.element)" }
-                .joined(separator: "\n\n"),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: fgLocalized("Got it", "Compris"), style: .default))
-        navigationController?.present(alert, animated: true)
+        // FireGecko: Settings doesn't offer TrollStore apps as the default
+        // browser (their entitlement isn't validated by an Apple profile), so
+        // ask LaunchServices directly, as Settings does.
+        Task { @MainActor in
+            let result = await GeckoDefaultBrowser.makeDefault()
+            let alert = UIAlertController(
+                title: result.succeeded
+                    ? fgLocalized("FireGecko is your default browser", "FireGecko est ton navigateur par défaut")
+                    : fgLocalized("iOS refused", "iOS a refusé"),
+                message: result.succeeded
+                    ? fgLocalized("Links from other apps now open in FireGecko. Check by tapping a link in Notes.",
+                                  "Les liens des autres apps s’ouvrent maintenant dans FireGecko. Vérifie en touchant un lien dans Notes.")
+                    : fgLocalized("iOS's answer is in the diagnostic journal (Settings → Privacy):\n\(result.message)",
+                                  "La réponse d’iOS est dans le journal de diagnostic (Réglages → Confidentialité) :\n\(result.message)"),
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            navigationController?.present(alert, animated: true)
+        }
     }
 }

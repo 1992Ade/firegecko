@@ -9,9 +9,11 @@ ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 ARCHIVE="$1"
 DIST_DIR="$ROOT_DIR/dist"
 WORK_DIR="$DIST_DIR/FireGecko"
-OUTPUT="$DIST_DIR/FireGecko-TrollStore.tipa"
 ENTITLEMENTS="$ROOT_DIR/tools/firegecko/entitlements"
 PLIST_BUDDY=/usr/libexec/PlistBuddy
+# Version shown in the app and in the package name.
+FIREGECKO_VERSION="1.7.1"
+OUTPUT="$DIST_DIR/FireGecko-$FIREGECKO_VERSION-TrollStore.tipa"
 
 BUNDLE_ID="com.1992ade.firegecko"
 APP_NAME_OUT="FireGecko.app"
@@ -21,7 +23,7 @@ HELPER="Reynard Helper.appex"
 APP_PATH="$(find "$ARCHIVE/Products/Applications" -maxdepth 1 -type d -name '*.app' | head -n 1)"
 [ -n "$APP_PATH" ] || { echo "no .app in $ARCHIVE"; exit 1; }
 
-rm -rf "$WORK_DIR" "$OUTPUT"
+rm -rf "$WORK_DIR" "$DIST_DIR"/FireGecko-*TrollStore.tipa
 mkdir -p "$WORK_DIR/Payload"
 cp -R "$APP_PATH" "$WORK_DIR/Payload/$APP_NAME_OUT"
 APP="$WORK_DIR/Payload/$APP_NAME_OUT"
@@ -46,7 +48,6 @@ $PLIST_BUDDY -c "Set :AppIdentifierPrefix FIREGECKO" "$APP/Info.plist" 2>/dev/nu
 $PLIST_BUDDY -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
 
 # FireGecko's own version (Firefox's version number stays in the build only).
-FIREGECKO_VERSION="1.7.0"
 FIREGECKO_BUILD="${GITHUB_RUN_NUMBER:-1}"
 for plist in "$APP/Info.plist" "$APP/PlugIns/$HELPER/Info.plist"; do
 	$PLIST_BUDDY -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" "$plist"

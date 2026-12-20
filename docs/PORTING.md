@@ -29,7 +29,7 @@ layer, the content/GPU helper extension, JIT) comes from Reynard (`engine/`,
   flags and the helper/copy phases to the `Client` target.
 - **CI.** Gecko is cached by a hash of the engine inputs; the app job builds
   `GeckoView.framework` + helper, Firefox (scheme `Firefox`) and
-  `FireGecko-TrollStore.tipa`.
+  `FireGecko-<version>-TrollStore.tipa`.
 
 ## Tabs on Gecko (first pass, builds)
 

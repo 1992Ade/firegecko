@@ -119,6 +119,7 @@ enum GeckoDiagnostics {
                 log("browser", "proxy: \(values(of: proxy, names + ["profileValidated", "signerOrganization", "applicationType"]))")
             }
         }
+        log("browser", "isWebBrowser=\(GeckoDefaultBrowser.isWebBrowser.map { String($0) } ?? "?")")
         if let workspaceClass = NSClassFromString("LSApplicationWorkspace") {
             log("browser", "LSApplicationWorkspace: \(methods(workspaceClass).joined(separator: " "))")
         }
