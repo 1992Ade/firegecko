@@ -5,14 +5,14 @@
 import GeckoView
 import UIKit
 
-/// Cleans up what 1.5.0–1.5.1 did for sites behind a bot protection (DataDome):
+/// Cleans up what 1.5.0 and the nightlies after it did for sites behind a bot protection (DataDome):
 /// a list of blocked sites with an identity per site, and Enhanced Tracking
 /// Protection turned off on those sites. The blocks came from the network
 /// address's reputation, and FireGecko's iPhone identity passes on a good
 /// address, so tracking protection applies to every site again.
 @MainActor
 enum GeckoBlockedSites {
-    /// The sites whose tracking protection 1.5.1 turned off.
+    /// The sites whose tracking protection those builds turned off.
     private static let formerExceptions = [
         "thefork.fr", "thefork.com", "thefork.it", "thefork.es", "thefork.be",
         "thefork.ch", "thefork.co.uk", "thefork.nl", "thefork.pt", "thefork.at",
