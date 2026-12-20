@@ -8,7 +8,7 @@ FireGecko is a **Gecko-based** web browser for iOS, distributed for TrollStore:
 - running on **Gecko**, the engine of Firefox, brought to iOS by [Reynard](https://github.com/minh-ton/reynard-browser) instead of WebKit;
 - with **web apps**: any site on the Home Screen as a web clip that opens it full screen, separate from the browser.
 
-Version 1.6.0 · iOS 15 and later.
+Version 1.6.0 · iOS 15 and later · [what's new](docs/releases/1.6.0.md).
 
 > **iPhone or iPad on iOS 12 or later, but older than iOS 15?** FireGecko's
 > version for older iOS is in [**Versions for iOS 12 (Jailbreak + AppSync)**](https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync),
@@ -25,7 +25,9 @@ FireGecko is an independent project. It is not affiliated with or endorsed by Mo
 
 ## Installation
 
-Builds are produced by GitHub Actions and published on the [Releases](https://github.com/1992Ade/firegecko/releases) page as `FireGecko-TrollStore.tipa`.
+Builds are produced by GitHub Actions. Download `FireGecko-TrollStore.tipa`
+from the [latest release](https://github.com/1992Ade/firegecko/releases/latest)
+and open it with TrollStore.
 
 | Method | Jailbreak | iOS version |
 |---|---|---|
@@ -84,6 +86,35 @@ address bar, in the `standalone` display mode, back on the page you left. Each
 web app runs in its own Gecko session context: its cookies, storage, sign-ins
 and history are separate from the browser's and from other web apps'. There is
 still only one browser installed.
+
+## How FireGecko presents itself to websites
+
+FireGecko says what it is: **Gecko on an iPhone**, with your iOS version
+(`Mozilla/5.0 (iPhone; CPU iPhone OS 15_8_8 like Mac OS X; Mobile; rv:162.0)
+Gecko/162.0 Firefox/162.0`). Websites accept Firefox, so they serve their
+normal mobile pages. Two exceptions, kept from Reynard: Google search gets
+Chrome for Android's user agent (its full page), and Google's sign-in gets
+Firefox for Android's (it refuses unknown browsers). **Request Desktop Site** in
+the menu switches a tab to Firefox for macOS.
+
+WebGL 2 works on older iPhones too (A9 and later): when the Metal backend
+can't create a WebGL 2 context, Gecko uses iOS's OpenGL ES 3.
+
+## Known issues
+
+- **Default browser:** FireGecko is not offered in Settings yet (see above).
+- **Sites protected by DataDome** (TheFork, Leboncoin, BlaBlaCar…) may block
+  every browser on a network address they have flagged, Safari included. On
+  mobile data they work. If a site keeps blocking you on Wi-Fi, stop visiting
+  it from that address for a few hours.
+
+## Reporting a problem
+
+**Settings → Privacy → Diagnostic Journal** keeps the last few hundred
+navigations, new windows, links to other apps, load errors and the identity
+each site got, with the app's TrollStore registration on its first line. Copy
+or share it into your [issue](https://github.com/1992Ade/firegecko/issues).
+It stays on the device until you send it.
 
 ## Privacy
 
