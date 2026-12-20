@@ -8,7 +8,7 @@ FireGecko is a **Gecko-based** web browser for iOS, distributed for TrollStore:
 - running on **Gecko**, the engine of Firefox, brought to iOS by [Reynard](https://github.com/minh-ton/reynard-browser) instead of WebKit;
 - with **web apps**: any site on the Home Screen as a web clip that opens it full screen, separate from the browser.
 
-Version 1.7.1 · iOS 15 and later · [what's new](docs/releases/1.7.1.md).
+Version 1.7.2 · iOS 15 and later · [what's new](docs/releases/1.7.2.md).
 
 > **iPhone or iPad on iOS 12 or later, but older than iOS 15?** FireGecko's
 > version for older iOS is in [**Versions for iOS 12 (Jailbreak + AppSync)**](https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync),

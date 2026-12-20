@@ -9,4 +9,8 @@ NS_ASSUME_NONNULL_BEGIN
 BOOL getEntitlementValue(NSString *key);
 int spawnRoot(NSString *path, NSArray<NSString *> *args);
 
+/// FireGecko: runs `block` and returns the reason of an Objective-C exception
+/// it raised (Swift cannot catch them), or nil.
+NSString *_Nullable FireGeckoCatchException(NS_NOESCAPE void (^block)(void));
+
 NS_ASSUME_NONNULL_END

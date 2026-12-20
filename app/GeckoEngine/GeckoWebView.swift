@@ -35,7 +35,8 @@ final class GeckoBackForwardList: NSObject {
 
     init(state: GeckoSessionState?) {
         let items = (state?.history ?? []).enumerated().compactMap { index, entry -> GeckoBackForwardItem? in
-            guard let url = URL(string: entry.url) else { return nil }
+            let address = entry.url == GeckoWebView.homeStandIn ? "internal://local/about/home" : entry.url
+            guard let url = URL(string: address) else { return nil }
             return GeckoBackForwardItem(url: url, title: entry.title, index: index)
         }
         let current = state?.currentHistoryIndex ?? items.count - 1
@@ -223,6 +224,11 @@ class GeckoWebView: UIView {
         guard let url = request.url else { return nil }
         openSessionIfNeeded()
         beginLoading()
+        if Self.isHome(url) {
+            homeURL = url
+            geckoSession.load(Self.homeStandIn)
+            return GeckoNavigation()
+        }
         applyWebsiteMode(for: url)
         let bypass = request.cachePolicy == .reloadIgnoringLocalAndRemoteCacheData
         geckoSession.load(url.absoluteString, flags: bypass ? GeckoSessionLoadFlags.bypassCache : GeckoSessionLoadFlags.none)
@@ -403,7 +409,9 @@ class GeckoWebView: UIView {
     }
 
     func replaceLocation(with url: URL) {
-        geckoSession.load(url.absoluteString, flags: GeckoSessionLoadFlags.replaceHistory)
+        if Self.isHome(url) { homeURL = url }
+        let address = Self.isHome(url) ? Self.homeStandIn : url.absoluteString
+        geckoSession.load(address, flags: GeckoSessionLoadFlags.replaceHistory)
     }
 
     func setAllMediaPlaybackSuspended(_ suspended: Bool, completionHandler: (@MainActor () -> Void)? = nil) {
@@ -426,14 +434,37 @@ class GeckoWebView: UIView {
 
     // MARK: - Events (from GeckoWebViewEventHandler)
 
-    fileprivate func onLocationChange(_ string: String?) {
-        guard let string, let newURL = URL(string: string) else { return }
+    /// Firefox's home page (internal://local/about/home) is drawn natively over
+    /// the web view; with WebKit, Firefox answers that address with an empty
+    /// page. Gecko doesn't know the scheme and failed the load (unknownProtocol)
+    /// in every new tab. Gecko gets an empty page of its own instead, and
+    /// reports it back as the home address, so Back still returns home.
+    static let homeStandIn = "about:blank#firegecko-home"
+    private var homeURL = URL(string: "internal://local/about/home")!
+
+    static func isHome(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "internal" && url.path == "/about/home"
+    }
+
+    /// The address Firefox should see for what Gecko reports.
+    private func firefoxAddress(_ string: String) -> String {
+        string == Self.homeStandIn ? homeURL.absoluteString : string
+    }
+
+    fileprivate func onLocationChange(_ reported: String?) {
+        guard let reported else { return }
+        let string = firefoxAddress(reported)
+        guard let newURL = URL(string: string) else { return }
         if isPopup, url?.absoluteString != string { GeckoDiagnostics.log("popup", "location \(string.prefix(160))") }
         url = newURL
         geckoNavigationDelegate?.geckoWebView(self, didCommit: newURL)
+        // From Gecko's first about:blank, the home stand-in is a jump within
+        // the same page: Gecko reports no page start or stop for it.
+        if reported == Self.homeStandIn, isLoading { onPageStop(true) }
     }
 
-    fileprivate func onPageStart(_ string: String) {
+    fileprivate func onPageStart(_ reported: String) {
+        let string = firefoxAddress(reported)
         webAppManifest = nil
         isLoading = true
         estimatedProgress = 0.1

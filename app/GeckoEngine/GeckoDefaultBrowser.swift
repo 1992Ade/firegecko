@@ -54,32 +54,70 @@ enum GeckoDefaultBrowser {
               workspace.responds(to: setSelector) else {
             return (false, "setDefaultWebBrowserToApplicationRecord unavailable (isWebBrowser=\(isBrowser))")
         }
-        // The completion block's argument is taken as a raw pointer: it is an
-        // NSError (or nil) in the iOS versions seen so far, but a BOOL would
-        // not be dereferenced.
-        typealias SetDefault = @convention(c) (
-            AnyObject, Selector, AnyObject, @convention(block) (UnsafeRawPointer?) -> Void
-        ) -> Void
-        let setDefault = unsafeBitCast(workspace.method(for: setSelector), to: SetDefault.self)
+        GeckoDiagnostics.log("browser", "set as default: asking iOS (isWebBrowser=\(isBrowser))")
         let answer: String? = await withCheckedContinuation { continuation in
-            setDefault(workspace, setSelector, record) { pointer in
-                var text: String?
-                if let pointer, UInt(bitPattern: pointer) > 0x1000 {
-                    let object = Unmanaged<AnyObject>.fromOpaque(pointer).takeUnretainedValue()
-                    if let error = object as? NSError {
-                        text = "\(error.domain) \(error.code): \(error.localizedDescription)"
-                    } else {
-                        text = String(describing: object)
-                    }
-                } else if let pointer {
-                    text = "value \(UInt(bitPattern: pointer))"
-                }
-                continuation.resume(returning: text)
+            let once = ResumeOnce(continuation)
+            let completion = completionBlock { once.resume($0) }
+            let setDefault = unsafeBitCast(workspace.method(for: setSelector), to: SetDefault.self)
+            if let exception = FireGeckoCatchException({ setDefault(workspace, setSelector, record, completion) }) {
+                once.resume("exception \(exception)")
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 10) {
+                once.resume("no answer from iOS after 10 s")
             }
         }
         let succeeded = answer == nil || answer == "value 1"
         let message = "isWebBrowser=\(isBrowser), answer: \(answer ?? "no error")"
         GeckoDiagnostics.log("browser", "set as default → \(message)")
         return (succeeded, message)
+    }
+
+    /// `setDefaultWebBrowserToApplicationRecord:completionHandler:`.
+    private typealias SetDefault = @convention(c) (
+        AnyObject, Selector, AnyObject, @convention(block) @Sendable (UnsafeRawPointer?) -> Void
+    ) -> Void
+
+    /// The completion block for LaunchServices. Built outside the main actor:
+    /// LaunchServices calls it on its own queue, and a block made inside a
+    /// @MainActor function is checked to run on the main thread, which
+    /// crashed 1.7.1 when the button was tapped. Its argument is taken as a raw
+    /// pointer: an NSError (or nil) in the iOS versions seen so far, but a
+    /// BOOL would not be dereferenced.
+    private nonisolated static func completionBlock(
+        _ done: @escaping @Sendable (String?) -> Void
+    ) -> @convention(block) @Sendable (UnsafeRawPointer?) -> Void {
+        return { pointer in
+            var text: String?
+            if let pointer, UInt(bitPattern: pointer) > 0x1000 {
+                let object = Unmanaged<AnyObject>.fromOpaque(pointer).takeUnretainedValue()
+                if let error = object as? NSError {
+                    text = "\(error.domain) \(error.code): \(error.localizedDescription)"
+                } else {
+                    text = String(describing: object)
+                }
+            } else if let pointer {
+                text = "value \(UInt(bitPattern: pointer))"
+            }
+            done(text)
+        }
+    }
+
+    /// Resumes the continuation with the first answer only (LaunchServices'
+    /// reply, an exception, or the timeout).
+    private final class ResumeOnce: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<String?, Never>?
+
+        init(_ continuation: CheckedContinuation<String?, Never>) {
+            self.continuation = continuation
+        }
+
+        func resume(_ answer: String?) {
+            lock.lock()
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: answer)
+        }
     }
 }

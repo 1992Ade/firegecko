@@ -70,3 +70,12 @@ int spawnRoot(NSString *path, NSArray<NSString *> *args) {
     
     return WEXITSTATUS(status);
 }
+
+NSString *_Nullable FireGeckoCatchException(NS_NOESCAPE void (^block)(void)) {
+    @try {
+        block();
+        return nil;
+    } @catch (NSException *exception) {
+        return [NSString stringWithFormat:@"%@: %@", exception.name, exception.reason ?: @""];
+    }
+}

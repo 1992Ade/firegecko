@@ -112,7 +112,11 @@ final class WebAppViewController: UIViewController, GeckoWebViewNavigationDelega
         )
         let popup = WebAppPopupViewController(webView: child, parentApp: self)
         child.geckoNavigationDelegate = popup
-        present(UINavigationController(rootViewController: popup), animated: true)
+        // Full screen, not a sheet: a sheet's swipe-down-to-close gesture takes
+        // every vertical drag, so the page in it could not be scrolled.
+        let navigation = UINavigationController(rootViewController: popup)
+        navigation.modalPresentationStyle = .fullScreen
+        present(navigation, animated: true)
         return child
     }
 
