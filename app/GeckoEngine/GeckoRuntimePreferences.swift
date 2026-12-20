@@ -47,7 +47,7 @@ enum GeckoRuntimePreferences {
         GeckoRuntime.setDefaultPrefs(mobileTuning)
         GeckoRuntime.setDefaultPrefs(webGLIdentity)
         applyContentBlocking()
-        GeckoBlockedSites.applyTrackerExceptions()
+        GeckoBlockedSites.cleanUp()
         NotificationCenter.default.addObserver(
             forName: .contentBlockerTabSetupRequired, object: nil, queue: .main
         ) { _ in

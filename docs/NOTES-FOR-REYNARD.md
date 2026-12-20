@@ -115,26 +115,19 @@ addons.mozilla.org Firefox for Android's.
 
 Where: `app/GeckoEngine/GeckoWebsiteMode.swift`, `GeckoRuntimePreferences.swift`.
 
-### Bot protections need their script: tracking protection off for those sites
-*Checked: partly. On 4G, TheFork loads and reloads without a block. On a home
-Wi-Fi address that DataDome had flagged during our tests, the block stays:
-Safari on another phone needed 4G to get through too, and one visit from
-FireGecko on that Wi-Fi blocked the address again. The address's reputation
-weighs more than the browser here; both bot-test pages (deviceandbrowserinfo,
-CreepJS) see FireGecko as human.*
+### DataDome blocks: the address, not the browser
+*Checked: yes (iPhone SE, iOS 15, TheFork, Leboncoin, BlaBlaCar).*
 
-On TheFork the DataDome puzzle passed, then the next page was blocked again.
-DataDome checks the browser with its script on every page; with tracking
-protection on in every tab, the fingerprinting and tracker lists can hold that
-script back and the clearance is withdrawn. FireGecko adds the
-`trackingprotection` permission (Firefox's shield switch) for the sites known to
-use DataDome (TheFork, Leboncoin, BlaBlaCar). A first version also listed the
-sites that blocked FireGecko in Settings and switched their identity; it was
-removed, since the block followed the network address and the detection
-depended on `onSubframeLoadRequest` (below).
-
-Where: `allowTrackers(on:)` in `app/GeckoEngine/GeckoBlockedSites.swift`.
-
+TheFork's DataDome puzzle passed, then the next page was blocked again. We first
+tried other identities and turned tracking protection off on those sites; none
+of it helped on the home Wi-Fi. The cause was the address: Safari on another
+phone was blocked there too and needed 4G to get through, and both bot-test
+pages (deviceandbrowserinfo, CreepJS) see FireGecko as human. On 4G, FireGecko
+with the iPhone identity loads and reloads these sites without a block, so
+tracking protection is back on everywhere. One remark: on an address DataDome
+had already flagged, a single FireGecko visit flagged it again, where Safari
+did slightly better, so Gecko on iOS may still look a little unusual to it
+(perhaps Firefox's TLS fingerprint next to an iPhone user agent; not verified).
 ### Pop-up windows get their user agent before loading
 *Checked: not confirmed on a device yet.*
 
