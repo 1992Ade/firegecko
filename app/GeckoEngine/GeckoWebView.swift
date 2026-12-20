@@ -494,6 +494,7 @@ class GeckoWebView: UIView {
             self, decidePolicyFor: url, isUserGesture: request.hasUserGesture, opensNewWindow: request.target != .current
         )
         GeckoDiagnostics.log("load", "\(GeckoDiagnostics.short(url)) target=\(request.target) gesture=\(request.hasUserGesture) popup=\(isPopup) → \(allowed ? "allow" : "deny")")
+        if allowed, request.target != .current { lastLinkToNewTab = (url.absoluteString, Date()) }
         // A new window whose first navigation went to another app (tg://…):
         // close it instead of leaving an about:blank tab, as Safari does.
         if !allowed, isPopup, request.target == .current,
@@ -514,6 +515,11 @@ class GeckoWebView: UIView {
         }
         return allowed ? .allow : .deny
     }
+
+    /// A link the page asked to open in a new tab (target=_blank), just
+    /// allowed: Gecko then opens the new window but, on iOS, never loads the
+    /// link in it (journal, 2026-12-20: every such tab stayed on about:blank).
+    private var lastLinkToNewTab: (uri: String, time: Date)?
 
     fileprivate func newWindow(uri: String, windowId: String, target: LoadRequestTarget) -> GeckoSession? {
         GeckoDiagnostics.log("newWindow", "\(uri.isEmpty ? "(empty)" : String(uri.prefix(160))) target=\(target)")
@@ -545,9 +551,12 @@ class GeckoWebView: UIView {
         // is first shown (sign-in pop-ups stayed blank).
         child.openSessionIfNeeded()
         // A link opened in a new tab whose page never started (the tab stayed
-        // on about:blank): load it in the tab ourselves.
+        // on about:blank): load it in the tab ourselves, at once for a link
+        // the page opened with target=_blank, after 4 s for anything else.
+        let isLinkToNewTab = lastLinkToNewTab.map { $0.uri == url.absoluteString && Date().timeIntervalSince($0.time) < 2 } ?? false
+        lastLinkToNewTab = nil
         if ["http", "https"].contains(scheme) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak child] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + (isLinkToNewTab ? 0.3 : 4)) { [weak child] in
                 MainActor.assumeIsolated {
                     guard let child, !child.isLoading,
                           child.url == nil || child.url?.absoluteString == "about:blank" else { return }
