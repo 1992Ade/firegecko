@@ -48,6 +48,7 @@ enum GeckoRuntimePreferences {
         GeckoRuntime.setDefaultPrefs(webGLIdentity)
         applyContentBlocking()
         GeckoBlockedSites.cleanUp()
+        GeckoDiagnostics.logDefaultBrowserProbe()
         NotificationCenter.default.addObserver(
             forName: .contentBlockerTabSetupRequired, object: nil, queue: .main
         ) { _ in

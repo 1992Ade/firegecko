@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
 import Common
+import ObjectiveC
 import UIKit
 
 /// A short journal of what FireGecko decided about navigations, links to
@@ -75,6 +76,55 @@ enum GeckoDiagnostics {
             browser = (entitlements["com.apple.developer.web-browser"] as? Bool) == true ? "yes" : "no"
         }
         return "registration \(type), default-browser entitlement \(browser)"
+    }
+
+    /// What LaunchServices knows about FireGecko as a browser, to find why
+    /// Settings doesn't offer it as the default browser: the methods of its
+    /// records that mention browsers or default apps, with the value of the
+    /// argument-free ones (logged once per launch).
+    static func logDefaultBrowserProbe() {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        func methods(_ cls: AnyClass, classMethods: Bool = false) -> [String] {
+            var count: UInt32 = 0
+            let target: AnyClass = classMethods ? (object_getClass(cls) ?? cls) : cls
+            guard let list = class_copyMethodList(target, &count) else { return [] }
+            defer { free(list) }
+            return (0..<Int(count)).map { NSStringFromSelector(method_getName(list[$0])) }
+                .filter { $0.range(of: "rowser|efault|WebBrowser|claim", options: .regularExpression) != nil }
+                .sorted()
+        }
+        // Only argument-free getters returning an object, a BOOL or an
+        // integer: anything else could have side effects or throw.
+        func values(of object: NSObject, _ names: [String]) -> String {
+            names.compactMap { name -> String? in
+                let selector = NSSelectorFromString(name)
+                guard !name.contains(":"), !name.hasPrefix("set"), !name.hasPrefix("init"),
+                      let method = class_getInstanceMethod(type(of: object), selector) else { return nil }
+                let encoding = method_copyReturnType(method)
+                defer { free(encoding) }
+                guard ["@", "c", "B", "q", "Q", "i", "I"].contains(String(cString: encoding)) else { return nil }
+                let value = object.value(forKey: name)
+                return "\(name)=\(value.map { String(String(describing: $0).prefix(80)) } ?? "nil")"
+            }
+            .joined(separator: ", ")
+        }
+        if let recordClass = NSClassFromString("LSApplicationRecord") {
+            log("browser", "LSApplicationRecord: \(methods(recordClass).joined(separator: " "))")
+        }
+        if let proxyClass = NSClassFromString("LSApplicationProxy") as? NSObject.Type {
+            let names = methods(proxyClass)
+            log("browser", "LSApplicationProxy: \(names.joined(separator: " "))")
+            if let proxy = proxyClass.perform(NSSelectorFromString("applicationProxyForIdentifier:"), with: bundleID)?
+                .takeUnretainedValue() as? NSObject {
+                log("browser", "proxy: \(values(of: proxy, names + ["profileValidated", "signerOrganization", "applicationType"]))")
+            }
+        }
+        if let workspaceClass = NSClassFromString("LSApplicationWorkspace") {
+            log("browser", "LSApplicationWorkspace: \(methods(workspaceClass).joined(separator: " "))")
+        }
+        if let defaultsClass = NSClassFromString("LSDefaultApplicationQueryResult") ?? NSClassFromString("LSDefaultAppsManager") {
+            log("browser", "\(defaultsClass): \((methods(defaultsClass) + methods(defaultsClass, classMethods: true)).joined(separator: " "))")
+        }
     }
 
     static func clear() {
