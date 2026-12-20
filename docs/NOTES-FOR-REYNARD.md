@@ -6,7 +6,36 @@ GeckoView Swift layer. This page lists them, with where to look in this
 repository, in case some of them are useful upstream. Thank you, Minh Ton, for
 the work this all stands on.
 
-Each item says whether it has been checked on a device yet.
+Each item says whether it has been checked on a device yet (reference device:
+iPhone SE 1st generation, A9, iOS 15.8, TrollStore).
+
+## What comes from the interface, not the engine
+
+FireGecko runs Reynard's engine under the interface of Firefox for iOS, which
+Mozilla has maintained for years. A good part of what testers describe as
+faster or smoother in FireGecko is not an engine change and is not listed
+below: it comes from that interface.
+
+- **Tabs only get a GeckoView when they are shown.** At launch Firefox restores
+  the tab list from its store in the background and creates a web view for the
+  selected tab only; every other tab is restored from its saved session when it
+  is selected (`selectTabWithSession` in `TabManagerImplementation.swift`). Fifty
+  open tabs cost one session at launch. FireGecko adds that a closed tab closes
+  its Gecko window (they kept running).
+- **History, bookmarks, passwords and sync live in Mozilla's application-services**
+  (Rust over SQLite, off the main thread), so the home page, the address bar
+  suggestions and the library don't wait on the database.
+- **Tab screenshots are stored on disk** and shown by the tab tray, which never
+  asks Gecko for a picture of a tab that isn't loaded.
+- **The home page, toolbar, menus and settings are Firefox's native UIKit code**,
+  already tuned for scrolling and rotation on older iPhones.
+
+Reynard's recent interface work (home page caching and deferred sections, tab
+overview layout, toolbar animations, preloading the home page) addresses the
+same areas in Reynard's own interface. None of it applies to FireGecko, which
+doesn't use that interface, and the reverse is true too: comparing how smooth
+the two browsers feel compares their interfaces as much as Gecko. What FireGecko
+changed on the engine side, and in the GeckoView Swift layer, follows.
 
 ## Page loads
 
@@ -40,9 +69,13 @@ are opened in the parent after the decision, from the canonical browsing context
 so the first request already carries the right user agent. It is also applied in
 `load` / `reload` for loads started by the app.
 
+Gecko doesn't ask `onLoadRequest` about every navigation (in our journal: some
+links, redirects, history). FireGecko also applies the setting in `onPageStart`,
+so what the page reads (`navigator.userAgent`) and loads from then on matches
+the site even when the first request could not.
+
 Where: `applyWebsiteMode(for:)` in `app/GeckoEngine/GeckoWebView.swift`, policy in
-`app/GeckoEngine/GeckoWebsiteMode.swift` (same user agents as Reynard's
-`UserAgentPolicy`).
+`app/GeckoEngine/GeckoWebsiteMode.swift`.
 
 ### Google sign-in refuses the Chrome user agent
 *Checked: the refusal yes; the fix not yet (next FireGecko build).*
@@ -63,6 +96,53 @@ When a page calls `window.open`, the opener waits for the new window. If the
 new session is only opened when its view is added to a window (for example a
 background tab), the pop-up stays blank. FireGecko opens the new `GeckoSession`
 as soon as `onNewSession` returns it.
+
+Where: `newWindow(uri:windowId:target:)` in `app/GeckoEngine/GeckoWebView.swift`.
+
+### An iPhone user agent instead of Firefox for Android's
+*Checked: not yet (next FireGecko build).*
+
+With Firefox for Android's user agent, a page sees an Android phone whose GPU
+is Apple's, with an iPhone screen and Apple fonts. Bot protections (DataDome)
+compare these signals and blocked the browser on some sites. FireGecko now
+presents itself as Gecko on an iPhone (`iPhone; CPU iPhone OS 15_8_8 like Mac
+OS X; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0`, `navigator.platform`
+"iPhone") and reports the GPU as Safari does on iOS (`webgl.override-unmasked-renderer`
+"Apple GPU", `webgl.override-unmasked-vendor` "Apple Inc.",
+`webgl.sanitize-unmasked-renderer` false, instead of "Apple M1, or similar").
+Google keeps the Chrome-for-Android user agent, Google's sign-in and
+addons.mozilla.org Firefox for Android's. Each site can still be switched to
+the computer or Android identity.
+
+Where: `app/GeckoEngine/GeckoWebsiteMode.swift`, `GeckoRuntimePreferences.swift`.
+
+### Bot protections need their script: tracking protection off for those sites
+*Checked: not yet (next FireGecko build).*
+
+On TheFork the DataDome puzzle passed, then the next page was blocked again.
+DataDome checks the browser with its script on every page; with tracking
+protection on in every tab, the fingerprinting and tracker lists can hold that
+script back and the clearance is withdrawn. FireGecko adds the
+`trackingprotection` permission (Firefox's shield switch) for the sites known to
+use DataDome and for any site that showed a DataDome block.
+
+Where: `allowTrackers(on:)` in `app/GeckoEngine/GeckoBlockedSites.swift`.
+
+### Pop-up windows get their user agent before loading
+*Checked: not confirmed on a device yet.*
+
+`window.open` loads the new window without going through `onLoadRequest`, so a
+per-site user agent applied there never reached sign-in pop-ups. FireGecko puts
+it in the new session's settings before opening it, so the window opens with it.
+
+### window.open() without an address
+*Checked: not yet (next FireGecko build).*
+
+`window.open()` (then `w.location = url`, as Telegram does) reaches
+`onNewSession` with an empty URI. Refusing it returns null to the page and
+nothing opens. FireGecko opens the new tab on about:blank and lets the page
+navigate it. As a safety net, a new tab opened for an http(s) link whose page
+hasn't started after four seconds loads the link itself.
 
 Where: `newWindow(uri:windowId:target:)` in `app/GeckoEngine/GeckoWebView.swift`.
 
@@ -90,6 +170,31 @@ applicationsAvailableForOpeningURL:`, available without a sandbox.
 
 Note: Firefox's own `internal://` pages reach `onPreNavigation` too and must
 not be treated as links to other apps.
+
+### Links to apps from iframes, redirects and new windows
+*Checked: the redirect and new-window cases yes (Telegram); the rest not yet (next FireGecko build).*
+
+A link to another app doesn't always arrive as a top-level `onLoadRequest`: it
+can come from a hidden iframe (`onSubframeLoadRequest`), from a redirect (it
+then ends as an `unknownProtocol` load error), or as a `target=_blank` new
+window. FireGecko asks to open the app in all three cases, without leaving an
+empty tab, and closes a pop-up whose only navigation went to another app. When
+no installed app opens the link, it asks nothing (t.me's own button without
+Telegram asked five times). `tg:resolve?…`, the form t.me writes, is retried as
+`tg://resolve?…` if iOS refuses it.
+
+Where: `app/GeckoEngine/GeckoExternalApps.swift`, `decidePolicy` and
+`newWindow` in `app/GeckoEngine/GeckoWebView.swift`.
+
+### `onSubframeLoadRequest` never seen for web iframes
+*An observation, not a change.*
+
+FireGecko's diagnostic journal logs every `onSubframeLoadRequest`; in the
+journals sent so far from the reference device there is none for http(s) iframes, including
+DataDome's challenge iframe (`geo.captcha-delivery.com`). Detecting a
+bot-protection block from its iframe, as FireGecko tries to, therefore doesn't
+fire. Worth checking whether GeckoView 162 still sends subframe load requests
+on iOS.
 
 ## Prompts
 
@@ -205,12 +310,70 @@ theirs; the rest is cleared as before.
 Where: `patches/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs.patch`,
 `browser/GeckoView/Controllers/GeckoStorageController.swift`.
 
-### Pop-up windows get their user agent before loading
-*Checked: not yet (next FireGecko build).*
+### Copy a site's cookies into a session context
+*Checked: builds; not confirmed on a device yet.*
 
-`window.open` loads the new window without going through `onLoadRequest`, so a
-per-site user agent applied there never reached sign-in pop-ups. FireGecko sets
-it right after opening the new session.
+A web app in its own `sessionContextId` started with an empty cookie jar: signed
+out, and with no bot-protection clearance, so DataDome challenged it at once.
+`GeckoView:CopySiteCookiesToSessionContext` copies the default context's
+cookies for one site into a session context; FireGecko calls it when a web app
+is created (and once for existing ones).
+
+Where: `patches/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs.patch`,
+`browser/GeckoView/Controllers/GeckoStorageController.swift`.
+
+### Close the Gecko window of a closed tab
+*Checked: builds; memory not measured yet.*
+
+Removing a `GeckoView` from the screen doesn't close its session: closed tabs
+and closed web apps kept their window and kept running in the content process.
+FireGecko calls `GeckoSession.close()` when the tab or web app is closed.
+
+### Utilities that left the framework
+*Not a change, a pitfall for embedders.*
+
+Since b411cff4, `Shared/Utils.m` (`getEntitlementValue`, `spawnRoot`, used to
+attach the JIT) is no longer built into GeckoView.framework. An app that links
+the framework and attaches the JIT itself must now compile those files; the
+symptom is a link error.
+
+## Graphics
+
+### WebGL2 through EAGL when ANGLE has no config
+*Checked: yes (A9: webglreport.com reports WebGL 2, renderer "Apple A9 GPU",
+"OpenGL ES 3.0 Metal", WSI EAGL).*
+
+On older Apple GPUs ANGLE's Metal backend finds no EGL config for a WebGL2
+context (`FEATURE_FAILURE_EGL_NO_CONFIG`) and Gecko gave up, although iOS's own
+OpenGL ES 3 (EAGL, itself on Metal) supports it. On iOS, when the ANGLE attempt
+fails, `WebGLContext::CreateAndInitGL` now tries the native provider
+(`GLContextProvider::CreateHeadless`) before failing.
+
+Where: `patches/dom/canvas/WebGLContext.cpp.patch`.
+
+### No driver blocklist and no performance caveat refusal
+*Checked: yes (same device; "Major Performance Caveat: No").*
+
+Gecko's GPU blocklist has no entries for Apple GPUs on iOS and refused WebGL2
+("video card driver not supported"). FireGecko sets `webgl.ignore-blocklist`
+(mobile.js) and, at runtime, `webgl.force-enabled` and
+`webgl.disable-fail-if-major-performance-caveat`, so pages asking for
+`failIfMajorPerformanceCaveat` still get a context on older GPUs.
+
+Where: `patches/mobile/ios/app/mobile.js.patch`,
+`app/GeckoEngine/GeckoRuntimePreferences.swift`.
+
+## PDF
+
+### pdf.js without its download bar on iOS
+*Checked: not confirmed on a device yet.*
+
+In GeckoView, pdf.js shows a floating bar whose only useful button downloads
+the file, which iOS handles through the share sheet. FireGecko hides it, and
+the empty bar left behind, on iOS.
+
+Where: `patches/toolkit/components/pdfjs/content/PdfStreamConverter.sys.mjs.patch`,
+`patches/toolkit/components/pdfjs/content/web/viewer-geckoview.css.patch`.
 
 ## Building
 
@@ -247,6 +410,8 @@ limit.
 
 Where: `.github/workflows/build.yml`, `build-gecko.yml`.
 
+## Processes
+
 ### Site isolation (Fission) off on iOS
 *Checked: not yet (next FireGecko build).*
 
@@ -269,42 +434,3 @@ A hidden session loads about:blank 0.8 s after launch and closes after 20 s,
 so the first page does not wait for a content process.
 
 Where: `app/GeckoEngine/GeckoWarmup.swift`.
-
-### An iPhone user agent instead of Firefox for Android's
-*Checked: not yet (next FireGecko build).*
-
-With Firefox for Android's user agent, a page sees an Android phone whose GPU
-is Apple's, with an iPhone screen and Apple fonts. Bot protections (DataDome)
-compare these signals and blocked the browser on some sites. FireGecko now
-presents itself as Gecko on an iPhone (`iPhone; CPU iPhone OS 15_8_8 like Mac
-OS X; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0`, `navigator.platform`
-"iPhone") and reports the GPU as Safari does on iOS (`webgl.override-unmasked-renderer`
-"Apple GPU", `webgl.override-unmasked-vendor` "Apple Inc.",
-`webgl.sanitize-unmasked-renderer` false, instead of "Apple M1, or similar").
-Google keeps the Chrome-for-Android user agent, Google's sign-in and
-addons.mozilla.org Firefox for Android's. Each site can still be switched to
-the computer or Android identity.
-
-Where: `app/GeckoEngine/GeckoWebsiteMode.swift`, `GeckoRuntimePreferences.swift`.
-
-### Bot protections need their script: tracking protection off for those sites
-*Checked: not yet (next FireGecko build).*
-
-On TheFork the DataDome puzzle passed, then the next page was blocked again.
-DataDome checks the browser with its script on every page; with tracking
-protection on in every tab, the fingerprinting and tracker lists can hold that
-script back and the clearance is withdrawn. FireGecko adds the
-`trackingprotection` permission (Firefox's shield switch) for the sites known to
-use DataDome and for any site that showed a DataDome block.
-
-Where: `allowTrackers(on:)` in `app/GeckoEngine/GeckoBlockedSites.swift`.
-
-### window.open() without an address
-*Checked: not yet (next FireGecko build).*
-
-`window.open()` (then `w.location = url`, as Telegram does) reaches
-`onNewSession` with an empty URI. Refusing it returns null to the page and
-nothing opens. FireGecko opens the new tab on about:blank and lets the page
-navigate it.
-
-Where: `newWindow(uri:windowId:target:)` in `app/GeckoEngine/GeckoWebView.swift`.

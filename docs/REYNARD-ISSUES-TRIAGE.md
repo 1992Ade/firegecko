@@ -90,3 +90,23 @@ fixing engine bugs (for example blank emoji with Gecko 162, #600; backing scale
 on screen changes, #599; Firefox 162.0.1). Merge `upstream/main` regularly. Each
 merge that touches `patches/` or `engine/release.txt` rebuilds Gecko (about four
 hours in CI).
+
+### Where we are (2026-12-20)
+
+Last merge: Reynard `568eb961` (2026-12-16). Since then upstream has 19
+commits. Most are Reynard's own interface (home page, tab overview, tab bar,
+toolbar animations), which FireGecko doesn't use. The ones that matter here:
+
+| Commit | What | For FireGecko |
+|---|---|---|
+| `3ace0359` | Dynamic toolbar driven from APZ (engine + `GeckoSession`) | Engine patches merge as is; Firefox's toolbar would need wiring to use it |
+| `2f178d28` | Fixed elements resized once the toolbar settles | Engine, merge |
+| `5b503703` | Scroll hitch on finger lift | Engine (APZ), merge |
+| `c8631a28` | Email field in login forms offered as a contact field (#604) | Engine (text input), merge |
+| `d5aca4e0` | Faster JIT on TXM devices, attach in parallel (#611) | Engine patch merges; the JIT attach part must be ported by hand to `app/GeckoEngine/GeckoJIT.swift` |
+| `41cb3742` | Poison decommitted JIT memory on iOS 26+ | Engine, merge (no effect on iOS 15) |
+| `1fd3e76c` | Swift warnings in GeckoView | Merge |
+| `46edf943` | Gecko CI saves its checkpoint at the time limit | CI, merge |
+
+Only `browser/GeckoView/Session/GeckoSession.swift` was changed on both sides,
+so the merge should be short; it rebuilds Gecko.
