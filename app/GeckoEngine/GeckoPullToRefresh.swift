@@ -176,7 +176,9 @@ extension GeckoPullToRefresh: GeckoViewInteractionDelegate {
         _ sequenceID: UInt64,
         didResolve inputHandling: GeckoInputHandling,
         scrollableEdges: GeckoScrollableEdges,
-        overscrollAxes: GeckoOverscrollAxes
+        overscrollAxes: GeckoOverscrollAxes,
+        isDefaultPrevented: Bool,
+        hitsVerticallyScrollableSubframe: Bool
     ) {}
 
     nonisolated func touchSequenceDidEnd(_ sequenceID: UInt64) {
@@ -203,7 +205,17 @@ extension GeckoPullToRefresh: GeckoViewInteractionDelegate {
         MainActor.assumeIsolated { refreshScrollView.endPan() }
     }
 
-    nonisolated func compositorScrollPositionDidChange(_ scrollY: Double, zoom: Double) {}
+    nonisolated func compositorScrollPositionDidChange(
+        _ scrollY: Double,
+        zoom: Double,
+        contentHeight: Double,
+        viewportHeight: Double,
+        velocity: Double,
+        hasSnapPositions: Bool,
+        isSmoothScrolling: Bool
+    ) {}
+
+    nonisolated func compositorScrollDidEnd() {}
 
     nonisolated func rootOverscrollDidChange(_ overscroll: CGPoint) {
         MainActor.assumeIsolated {

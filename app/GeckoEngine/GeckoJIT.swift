@@ -14,6 +14,10 @@ final class GeckoJIT: @unchecked Sendable {
     static let shared = GeckoJIT()
 
     private let attachQueue = DispatchQueue(label: "FireGecko.GeckoJIT", qos: .userInitiated)
+    /// Attaches run in parallel, so several content processes starting
+    /// together don't wait for each other (Reynard #611).
+    private let attachWorkQueue = DispatchQueue(label: "FireGecko.GeckoJIT.Work", qos: .userInitiated,
+                                                attributes: .concurrent)
     private var attachedPIDs: Set<Int32> = []
     private(set) var isJITLessModeActive = false
 
@@ -48,9 +52,13 @@ final class GeckoJIT: @unchecked Sendable {
 
         attachQueue.async {
             guard self.attachedPIDs.insert(pid).inserted else { return }
-            let enabled = self.attach(pid: pid)
-            if !enabled { self.isJITLessModeActive = true }
-            ReportJITStatusForChild(pid, enabled, info)
+            self.attachWorkQueue.async {
+                let enabled = self.attach(pid: pid)
+                self.attachQueue.sync {
+                    if !enabled { self.isJITLessModeActive = true }
+                    ReportJITStatusForChild(pid, enabled, info)
+                }
+            }
         }
     }
 
@@ -61,11 +69,14 @@ final class GeckoJIT: @unchecked Sendable {
 
         var result = spawnRoot(helper, ["\(pid)"])
         if [EACCES, ENOENT, ENOEXEC, 126, 127].contains(result) {
-            let temp = (NSTemporaryDirectory() as NSString).appendingPathComponent((helper as NSString).lastPathComponent)
+            // One copy per process: attaches run in parallel.
+            let temp = (NSTemporaryDirectory() as NSString)
+                .appendingPathComponent("\((helper as NSString).lastPathComponent)-\(pid)")
             try? FileManager.default.removeItem(atPath: temp)
             if (try? FileManager.default.copyItem(atPath: helper, toPath: temp)) != nil {
                 chmod(temp, 0o755)
                 result = spawnRoot(temp, ["\(pid)"])
+                try? FileManager.default.removeItem(atPath: temp)
             }
         }
         return result == 0

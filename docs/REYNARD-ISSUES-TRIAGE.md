@@ -93,8 +93,8 @@ hours in CI).
 
 ### Where we are (2026-12-20)
 
-Last merge: Reynard `568eb961` (2026-12-16). Since then upstream has 19
-commits. Most are Reynard's own interface (home page, tab overview, tab bar,
+Merged: Reynard up to `65791136` (2026-12-20). Before that merge, the last one
+was `568eb961` (2026-12-16); the 19 commits in between: Most are Reynard's own interface (home page, tab overview, tab bar,
 toolbar animations), which FireGecko doesn't use. The ones that matter here:
 
 | Commit | What | For FireGecko |
@@ -108,5 +108,8 @@ toolbar animations), which FireGecko doesn't use. The ones that matter here:
 | `1fd3e76c` | Swift warnings in GeckoView | Merge |
 | `46edf943` | Gecko CI saves its checkpoint at the time limit | CI, merge |
 
-Only `browser/GeckoView/Session/GeckoSession.swift` was changed on both sides,
-so the merge should be short; it rebuilds Gecko.
+`GeckoSession.swift` merged cleanly. `GeckoViewInteractionDelegate` gained
+parameters (`isDefaultPrevented`, `hitsVerticallyScrollableSubframe`, the
+compositor scroll details, `compositorScrollDidEnd`): FireGecko's pull to
+refresh conforms to the new signatures. The parallel JIT attach is ported to
+`GeckoJIT.swift` (TrollStore path only).

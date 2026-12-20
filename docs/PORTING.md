@@ -1,6 +1,6 @@
 # Porting Firefox iOS to Gecko
 
-Working notes for the `firefox-port` branch. `app/` is Firefox iOS v159.1
+Working notes on porting Firefox iOS to Gecko (done on the former `firefox-port` branch, merged into `main`). `app/` is Firefox iOS v159.1
 (see `app/UPSTREAM.md`); the engine (Gecko, its patches, the GeckoView Swift
 layer, the content/GPU helper extension, JIT) comes from Reynard (`engine/`,
 `patches/`, `browser/GeckoView`, `browser/Helper`).
