@@ -4,7 +4,7 @@ Reynard brought Gecko to iOS by hand, platform by platform. Android is the
 closest platform Mozilla maintains (a phone, touch, little memory, GeckoView),
 so where Android has a tuned setting and iOS does not, the iOS build usually
 runs with desktop defaults. This page records the comparison, made against
-Firefox 162.0.1 (`FIREFOX_162_0_1_RELEASE`), and what FireGecko does about it.
+Firefox 162.0.2 (`FIREFOX_162_0_2_RELEASE`), and what FireGecko does about it.
 
 ## Runtime prefs (applied by FireGecko, no engine rebuild)
 

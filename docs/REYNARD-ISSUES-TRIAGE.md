@@ -113,3 +113,21 @@ parameters (`isDefaultPrevented`, `hitsVerticallyScrollableSubframe`, the
 compositor scroll details, `compositorScrollDidEnd`): FireGecko's pull to
 refresh conforms to the new signatures. The parallel JIT attach is ported to
 `GeckoJIT.swift` (TrollStore path only).
+
+### Taken since (2026-12-30)
+
+Not a merge: only what matters here was taken from the commits after
+`65791136`, up to `5c10e707` (2026-12-24).
+
+| Commit | What | For FireGecko |
+|---|---|---|
+| `798dc4cd` | Enter and Backspace counted twice with a hardware keyboard (#622) | Taken |
+| `a4f81a36` | Firefox 162.0.2 | Taken |
+| `46e9f6e6` | Gecko CI frees disk space so checkpoints save | Taken |
+| `22b16a52` | Toolbar stuck on pages too short to scroll | Left: only for Gecko's dynamic toolbar, which FireGecko doesn't use |
+| `742d8ed4` | Fixed elements lagging behind the toolbar animation | Left, same reason |
+
+The rest is Reynard's own interface and its JIT for devices without
+TrollStore. `app/GeckoEngine/GeckoKeyboardAvoidance.swift` does what Reynard's
+`ContentView.updateFocusedInputRelocation` does: the engine only reports where
+the focused field is, the app moves the page above the keyboard.
