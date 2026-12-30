@@ -292,6 +292,11 @@ class GeckoWebView: UIView {
         return GeckoNavigation()
     }
 
+    /// The request of a link carried the identity of the page it was on: from
+    /// Google's results (Chrome for Android's), a site was asked for as Chrome,
+    /// then read Firefox for iPhone in the page. Bot protections see that.
+    fileprivate func prepareIdentity(for url: URL) { applyWebsiteMode(for: url) }
+
     fileprivate func applyWebsiteMode(for url: URL?) {
         guard let url, ["http", "https", "moz-extension"].contains(url.scheme?.lowercased() ?? "") else { return }
         let mode = GeckoWebsiteMode.setting(for: url, desktop: prefersDesktopSite)
@@ -660,7 +665,12 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
     /// before Gecko tries to load them, instead of in onLoadRequest.
     func onPreNavigation(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
         let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
-        // Only links to other apps; Firefox's own pages (internal://) and
+        // Asked for the page itself only, before its request leaves.
+        if scheme == "http" || scheme == "https", let url = URL(string: request.uri) {
+            await MainActor.run { [weak self] in self?.owner?.prepareIdentity(for: url) }
+            return .allow
+        }
+        // Then only links to other apps; Firefox's own pages (internal://) and
         // Gecko's schemes load as usual.
         guard !Self.browserSchemes.contains(scheme) else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
