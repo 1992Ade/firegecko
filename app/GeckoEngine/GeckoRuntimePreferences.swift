@@ -7,6 +7,7 @@ import Darwin
 import Foundation
 import GeckoView
 import Shared
+import SiteImageView
 import UIKit
 
 /// Gecko prefs FireGecko sets at startup and when Firefox's settings change.
@@ -47,6 +48,7 @@ enum GeckoRuntimePreferences {
         GeckoRuntime.setDefaultPrefs(mobileTuning)
         GeckoRuntime.setDefaultPrefs(webGLIdentity)
         applyContentBlocking()
+        SiteImagePageLoader.load = GeckoSitePage.data(for:)
         GeckoBlockedSites.cleanUp()
         GeckoDiagnostics.logDefaultBrowserProbe()
         NotificationCenter.default.addObserver(
@@ -116,6 +118,23 @@ enum GeckoRuntimePreferences {
         "webgl.sanitize-unmasked-renderer": false,
     ]
 
+    /// The GPU name Firefox gives on a Mac with Apple silicon (its renderer
+    /// names are generic), for pages asked in their desktop version: with a
+    /// Mac's user agent, an iPhone's GPU doesn't add up.
+    private static let desktopWebGLIdentity: [String: Any] = [
+        "webgl.override-unmasked-renderer": "Apple M1, or similar",
+        "webgl.override-unmasked-vendor": "Apple",
+        "webgl.sanitize-unmasked-renderer": false,
+    ]
+    private static var isDesktopIdentity = false
+
+    /// The GPU name follows the page on screen, mobile or desktop.
+    static func matchIdentity(desktop: Bool) {
+        guard isApplied, desktop != isDesktopIdentity else { return }
+        isDesktopIdentity = desktop
+        GeckoRuntime.setDefaultPrefs(desktop ? desktopWebGLIdentity : webGLIdentity)
+    }
+
     /// Firefox's Enhanced Tracking Protection setting, applied to Gecko.
     /// Standard blocks the ad, analytics and social tracker lists in every tab
     /// (as Firefox for iOS does), which also saves content process memory.
@@ -179,5 +198,45 @@ enum GeckoRuntimePreferences {
             "privacy.trackingprotection.allow_list.baseline.enabled": true,
             "privacy.trackingprotection.allow_list.convenience.enabled": !strict,
         ]
+    }
+}
+
+/// A site's page, read by Gecko so Firefox's interface can find its icon
+/// (SiteImageView): the same browser, for the site, as the one on screen.
+@MainActor
+enum GeckoSitePage {
+    private struct Unreadable: Error {}
+
+    static func data(for url: URL) async throws -> Data {
+        let windows: WindowManager = AppContainer.shared.resolve()
+        let tabs = windows.allWindowTabManagers().flatMap { $0.tabs }.filter { $0.url?.host == url.host }
+        // The site's open tab, if any: its mode, and its cookies. Without one
+        // (bookmarks, history), nothing says who is asking.
+        let tab = tabs.first { !$0.isPrivate } ?? tabs.first
+        let flags: GeckoFetchFlags
+        if let tab { flags = tab.isPrivate ? .private : [] } else { flags = .anonymous }
+        var request = WebRequest(uri: url.absoluteString)
+        let desktop = tab?.webView?.prefersDesktopSite ?? false
+        if let agent = GeckoWebsiteMode.setting(for: url, desktop: desktop).userAgentOverride {
+            request.header("User-Agent", agent)
+        }
+        let response = try await GeckoWebExecutor.fetch(request, flags: flags)
+        guard response.statusCode < 400, let body = response.body else { throw Unreadable() }
+        response.setReadTimeout(10)
+        nonisolated(unsafe) let input = body
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                input.open()
+                defer { input.close() }
+                var data = Data()
+                var buffer = [UInt8](repeating: 0, count: 32768)
+                while data.count < 2_000_000 {
+                    let count = input.read(&buffer, maxLength: buffer.count)
+                    if count <= 0 { break }
+                    data.append(contentsOf: buffer[0..<count])
+                }
+                continuation.resume(returning: data)
+            }
+        }
     }
 }

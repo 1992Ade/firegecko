@@ -12,7 +12,7 @@ WORK_DIR="$DIST_DIR/FireGecko"
 ENTITLEMENTS="$ROOT_DIR/tools/firegecko/entitlements"
 PLIST_BUDDY=/usr/libexec/PlistBuddy
 # Version shown in the app and in the package name.
-FIREGECKO_VERSION="1.7.3"
+FIREGECKO_VERSION="1.7.4"
 OUTPUT="$DIST_DIR/FireGecko-$FIREGECKO_VERSION-TrollStore.tipa"
 
 BUNDLE_ID="com.1992ade.firegecko"
@@ -53,6 +53,9 @@ for plist in "$APP/Info.plist" "$APP/PlugIns/$HELPER/Info.plist"; do
 	$PLIST_BUDDY -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" "$plist"
 	$PLIST_BUDDY -c "Set :CFBundleVersion $FIREGECKO_BUILD" "$plist"
 done
+
+# Changes to Gecko's own scripts (the engine itself stays as built).
+python3 "$ROOT_DIR/tools/firegecko/patch-gecko-scripts.py" "$APP/Frameworks/GeckoView.framework/Frameworks"
 
 # "Firefox" in the interface's localized strings becomes "FireGecko".
 python3 "$ROOT_DIR/tools/firegecko/rebrand_strings.py" "$APP"

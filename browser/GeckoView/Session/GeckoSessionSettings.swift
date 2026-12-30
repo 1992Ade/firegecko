@@ -60,7 +60,24 @@ public struct PageZoomSetting: Equatable {
 }
 
 public struct LanguageSetting: Equatable {
-    public static let `default` = LanguageSetting(codes: ["en"])
+    /// FireGecko: the device's languages, then English, as Firefox sends them
+    /// ("fr-FR, fr, en-US, en"). With "en" alone, sites got an English browser
+    /// on a French phone: wrong pages, and an identity that doesn't add up.
+    public static let `default` = LanguageSetting(codes: deviceCodes(Locale.preferredLanguages))
+    
+    static func deviceCodes(_ preferred: [String]) -> [String] {
+        var codes: [String] = []
+        for tag in preferred.prefix(3) + ["en-US"] {
+            // "zh-Hans-CN" → "zh-CN": websites know language and region.
+            let parts = tag.split(separator: "-").map(String.init)
+            guard let language = parts.first?.lowercased() else { continue }
+            let region = parts.dropFirst().first { $0.count == 2 || Int($0) != nil }?.uppercased()
+            for code in [region.map { "\(language)-\($0)" }, language].compactMap({ $0 }) where !codes.contains(code) {
+                codes.append(code)
+            }
+        }
+        return codes
+    }
     
     public let codes: [String]
     

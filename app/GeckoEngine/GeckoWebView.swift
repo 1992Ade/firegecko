@@ -209,6 +209,7 @@ class GeckoWebView: UIView {
         super.didMoveToWindow()
         openSessionIfNeeded()
         geckoSession.setActive(window != nil)
+        if window != nil { GeckoRuntimePreferences.matchIdentity(desktop: prefersDesktopSite) }
     }
 
     // MARK: - Navigation
@@ -293,6 +294,7 @@ class GeckoWebView: UIView {
         guard let url, ["http", "https", "moz-extension"].contains(url.scheme?.lowercased() ?? "") else { return }
         let mode = GeckoWebsiteMode.setting(for: url, desktop: prefersDesktopSite)
         let current = geckoSession.settings
+        if window != nil { GeckoRuntimePreferences.matchIdentity(desktop: prefersDesktopSite) }
         guard current.websiteMode != mode else { return }
         GeckoDiagnostics.log("identity", "\(url.host ?? "?") → \(mode.userAgentOverride ?? "default UA")")
         geckoSession.updateSettings(GeckoSessionSettings(

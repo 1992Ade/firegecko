@@ -4,6 +4,13 @@
 
 import Foundation
 
+/// FireGecko: how a site's page is read to find its icon. Set by the app, which
+/// asks Gecko: a request by iOS with Safari's user agent doesn't match the
+/// browser the site already sees, and bot protections flag the address for it.
+public enum SiteImagePageLoader {
+    @MainActor public static var load: (@MainActor @Sendable (URL) async throws -> Data)?
+}
+
 protocol HTMLDataRequest: Sendable {
     func fetchDataForURL(_ url: URL) async throws -> Data
 }
@@ -19,6 +26,8 @@ struct DefaultHTMLDataRequest: HTMLDataRequest {
     }
 
     func fetchDataForURL(_ url: URL) async throws -> Data {
+        if let load = await SiteImagePageLoader.load { return try await load(url) }
+
         let configuration = URLSessionConfiguration.ephemeral
         // Some websites (e.g. crates.io as a search engine) respond with 404 if we are missing the Accept header
         configuration.httpAdditionalHeaders = [
