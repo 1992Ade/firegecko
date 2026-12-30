@@ -79,6 +79,7 @@ class GeckoWebView: UIView {
     private var pullToRefresh: GeckoPullToRefresh?
     private var keyboardAvoidance: GeckoKeyboardAvoidance?
     private var sessionState: GeckoSessionState?
+    private var eventHandler: GeckoWebViewEventHandler?
     private var isSecure = true
     private var pendingWindowId: String?
     /// Opened by a page (target=_blank, window.open), so closing it when its
@@ -157,15 +158,23 @@ class GeckoWebView: UIView {
             _ = self?.reload()
         }
 
-        let handler = GeckoWebViewEventHandler(owner: self)
-        geckoSession.navigationDelegate = handler
-        geckoSession.progressDelegate = handler
-        geckoSession.contentDelegate = handler
-        geckoSession.scrollDelegate = handler
+        eventHandler = GeckoWebViewEventHandler(owner: self)
         let prompts = GeckoWebViewPromptHandler(window: { [weak self] in self?.window })
         promptHandler = prompts
-        geckoSession.promptDelegate = prompts
-        geckoSession.permissionDelegate = prompts
+        attachDelegates()
+        NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// Closing a session drops its delegates: set again before it reopens
+    /// (Gecko also reads then which events are wanted).
+    private func attachDelegates() {
+        geckoSession.navigationDelegate = eventHandler
+        geckoSession.progressDelegate = eventHandler
+        geckoSession.contentDelegate = eventHandler
+        geckoSession.scrollDelegate = eventHandler
+        geckoSession.promptDelegate = promptHandler
+        geckoSession.permissionDelegate = promptHandler
     }
 
     required init?(coder: NSCoder) {
@@ -188,7 +197,9 @@ class GeckoWebView: UIView {
     func openSessionIfNeeded() {
         guard !geckoSession.isOpen() else { return }
         GeckoRuntimePreferences.applyOnce()
+        attachDelegates()
         geckoSession.open(windowId: pendingWindowId)
+        pendingWindowId = nil
         geckoView.session = geckoSession
     }
 
@@ -209,9 +220,51 @@ class GeckoWebView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if !needsRestore { openSessionIfNeeded() }
+        if geckoSession.isOpen() { geckoSession.setActive(window != nil) }
+        if window != nil { GeckoRuntimePreferences.matchIdentity(desktop: prefersDesktopSite) }
+        if window != nil, needsRestore { restorePage() }
+    }
+
+    // MARK: - Lost pages
+
+    /// The page's process died (iOS kills it when memory runs short, or after
+    /// a while in the background). It can't be reloaded: its Gecko window must
+    /// be opened again, otherwise the tab stays white.
+    private var needsRestore = false
+    private var recentLosses: [Date] = []
+
+    @objc private func applicationDidBecomeActive() {
+        if needsRestore, window != nil { restorePage() }
+    }
+
+    /// Opens a lost page again, with its history, scroll position and forms.
+    private func restorePage() {
+        // Processes started in the background are killed again.
+        guard needsRestore, UIApplication.shared.applicationState != .background else { return }
+        needsRestore = false
+        let state = sessionState
+        geckoSession.close()
         openSessionIfNeeded()
         geckoSession.setActive(window != nil)
-        if window != nil { GeckoRuntimePreferences.matchIdentity(desktop: prefersDesktopSite) }
+        beginLoading()
+        applyWebsiteMode(for: url)
+        if let state, !state.history.isEmpty {
+            geckoSession.restoreState(state)
+        } else if let url {
+            load(URLRequest(url: url))
+        }
+        GeckoDiagnostics.log("restore", GeckoDiagnostics.short(url))
+    }
+
+    fileprivate func onCrash() {
+        GeckoDiagnostics.log("crash", GeckoDiagnostics.short(url))
+        needsRestore = true
+        isLoading = false
+        // A page that keeps dying: stop here, Reload still opens it again.
+        recentLosses = recentLosses.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
+        guard recentLosses.count <= 3 else { return }
+        geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
     }
 
     // MARK: - Navigation
@@ -225,6 +278,10 @@ class GeckoWebView: UIView {
     @discardableResult
     func load(_ request: URLRequest) -> GeckoNavigation? {
         guard let url = request.url else { return nil }
+        if needsRestore {
+            needsRestore = false
+            geckoSession.close()
+        }
         openSessionIfNeeded()
         beginLoading()
         if Self.isHome(url) {
@@ -252,6 +309,10 @@ class GeckoWebView: UIView {
 
     @discardableResult
     func reload() -> GeckoNavigation? {
+        if needsRestore {
+            restorePage()
+            return GeckoNavigation()
+        }
         beginLoading()
         applyWebsiteMode(for: url)
         geckoSession.reload()
@@ -260,6 +321,10 @@ class GeckoWebView: UIView {
 
     @discardableResult
     func reloadFromOrigin() -> GeckoNavigation? {
+        if needsRestore {
+            restorePage()
+            return GeckoNavigation()
+        }
         beginLoading()
         applyWebsiteMode(for: url)
         geckoSession.reload(flags: GeckoSessionLoadFlags.bypassCache)
@@ -610,10 +675,6 @@ class GeckoWebView: UIView {
 
     fileprivate func onClose() {
         geckoNavigationDelegate?.geckoWebViewDidClose(self)
-    }
-
-    fileprivate func onCrash() {
-        geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
     }
 
     fileprivate func onContextMenu(_ element: ContextElement, x: Int, y: Int) {
