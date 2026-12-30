@@ -85,6 +85,14 @@ public class GeckoEventDispatcherWrapper: NSObject, SwiftEventDispatcher {
     public func dispatch(
         type: String, message: [String: Any?]? = nil, callback: EventCallback? = nil
     ) {
+        // FireGecko: Gecko and the listeners belong to the main thread. An async
+        // function (clearing data, copying a web app's cookies, a query while
+        // the app comes back) runs on another one, and Gecko crashed.
+        guard Thread.isMainThread else {
+            nonisolated(unsafe) let work = { self.dispatch(type: type, message: message, callback: callback) }
+            DispatchQueue.main.async { work() }
+            return
+        }
         if let registeredListeners = listeners[type] {
             for listener in registeredListeners {
                 listener.handleMessage(type: type, message: message, callback: callback)
