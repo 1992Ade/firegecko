@@ -10,6 +10,10 @@ import UIKit
 /// FireGecko comes back to the foreground any other way (its own icon, its card
 /// in the app switcher), the browser is shown again; the web app stays in
 /// memory for the next time. Unlocking the device keeps the web app.
+///
+/// iOS shows the last picture of the app until it answers, which takes seconds
+/// when it has to start again: leaving a web app, that picture is a plain one,
+/// or the web app would seem to open each time instead of the browser.
 @MainActor
 final class WebAppPresenter {
     static let shared = WebAppPresenter()
@@ -19,6 +23,8 @@ final class WebAppPresenter {
     private var lastOpen = Date.distantPast
     private var lockedWhileShowing = false
     private var wentToBackground = false
+    private var backgroundDate = Date.distantPast
+    private var cover: UIView?
     private init() {
         CFNotificationCenterAddObserver(
             CFNotificationCenterGetDarwinNotifyCenter(),
@@ -35,7 +41,11 @@ final class WebAppPresenter {
     }
 
     private func deviceDidLock() {
-        if isShowing { lockedWhileShowing = true }
+        guard isShowing else { return }
+        // Locking puts the app in the background at the same moment. Later, the
+        // web app had already been left (often told only on coming back).
+        if wentToBackground, Date().timeIntervalSince(backgroundDate) > 2 { return }
+        lockedWhileShowing = true
     }
 
     var isShowing: Bool { window.map { !$0.isHidden } ?? false }
@@ -52,7 +62,21 @@ final class WebAppPresenter {
     }
 
     func sceneDidEnterBackground() {
-        if isShowing { wentToBackground = true }
+        guard isShowing, let window else { return }
+        wentToBackground = true
+        backgroundDate = Date()
+        // iOS takes the picture right after this.
+        uncover()
+        let cover = UIView(frame: window.bounds)
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.backgroundColor = .systemBackground
+        window.addSubview(cover)
+        self.cover = cover
+    }
+
+    private func uncover() {
+        cover?.removeFromSuperview()
+        cover = nil
     }
 
     /// Only a return from the background counts: Face ID, the password AutoFill
@@ -61,8 +85,12 @@ final class WebAppPresenter {
         guard isShowing, wentToBackground else { return }
         wentToBackground = false
         Task { @MainActor [self] in
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            defer { lockedWhileShowing = false }
+            // The web app's link or the end of a lock may come just after.
+            if !lockedWhileShowing { try? await Task.sleep(nanoseconds: 250_000_000) }
+            defer {
+                lockedWhileShowing = false
+                uncover()
+            }
             guard isShowing, Date().timeIntervalSince(lastOpen) > 1.5, !lockedWhileShowing else { return }
             hide()
         }
@@ -93,6 +121,7 @@ final class WebAppPresenter {
             window.rootViewController = controller
         }
         self.window = window
+        uncover()
         window.makeKeyAndVisible()
     }
 }

@@ -233,6 +233,45 @@ class GeckoWebView: UIView {
     /// be opened again, otherwise the tab stays white.
     private var needsRestore = false
     private var recentLosses: [Date] = []
+    /// The page being opened again, until it is really back: the new window
+    /// starts on about:blank, which must not replace it.
+    private var lostPage: (url: URL?, state: GeckoSessionState?)?
+    private var stateSinceLoss: GeckoSessionState?
+    private var isReopening = false
+    private var lossNotice: UIButton?
+
+    private func rememberLostPage() {
+        needsRestore = true
+        if lostPage == nil { lostPage = (url, sessionState) }
+        stateSinceLoss = nil
+    }
+
+    private func forgetLostPage() {
+        guard lostPage != nil else { return }
+        lostPage = nil
+        if let stateSinceLoss { sessionState = stateSinceLoss }
+        stateSinceLoss = nil
+    }
+
+    /// Instead of an empty page, once FireGecko stops trying.
+    private func showLossNotice() {
+        guard lossNotice == nil else { return }
+        let notice = UIButton(type: .system)
+        notice.setTitle(fgLocalized("This page stopped several times.\nTap to try again.",
+                                    "Cette page s’est arrêtée plusieurs fois.\nTouchez pour réessayer."), for: .normal)
+        notice.titleLabel?.numberOfLines = 0
+        notice.titleLabel?.textAlignment = .center
+        notice.frame = bounds
+        notice.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        notice.addTarget(self, action: #selector(retryLostPage), for: .touchUpInside)
+        addSubview(notice)
+        lossNotice = notice
+    }
+
+    @objc private func retryLostPage() {
+        recentLosses = []
+        restorePage()
+    }
 
     @objc private func applicationDidBecomeActive() {
         if needsRestore, window != nil { restorePage() }
@@ -243,28 +282,35 @@ class GeckoWebView: UIView {
         // Processes started in the background are killed again.
         guard needsRestore, UIApplication.shared.applicationState != .background else { return }
         needsRestore = false
-        let state = sessionState
+        isReopening = true
+        defer { isReopening = false }
+        lossNotice?.removeFromSuperview()
+        lossNotice = nil
+        let page = lostPage ?? (url, sessionState)
+        lostPage = page
         geckoSession.close()
         openSessionIfNeeded()
         geckoSession.setActive(window != nil)
         beginLoading()
-        applyWebsiteMode(for: url)
-        if let state, !state.history.isEmpty {
+        applyWebsiteMode(for: page.url)
+        if let state = page.state, !state.history.isEmpty {
             geckoSession.restoreState(state)
-        } else if let url {
+        } else if let url = page.url {
             load(URLRequest(url: url))
         }
-        GeckoDiagnostics.log("restore", GeckoDiagnostics.short(url))
+        GeckoDiagnostics.log("restore", GeckoDiagnostics.short(page.url))
     }
 
     fileprivate func onCrash() {
-        GeckoDiagnostics.log("crash", GeckoDiagnostics.short(url))
-        needsRestore = true
+        GeckoDiagnostics.log("crash", GeckoDiagnostics.short(lostPage?.url ?? url))
+        rememberLostPage()
         isLoading = false
         // A page that keeps dying: stop here, Reload still opens it again.
         recentLosses = recentLosses.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
-        guard recentLosses.count <= 3 else { return }
-        geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
+        if recentLosses.count <= 3 {
+            geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
+        }
+        if needsRestore, window != nil, UIApplication.shared.applicationState != .background { showLossNotice() }
     }
 
     // MARK: - Navigation
@@ -278,6 +324,12 @@ class GeckoWebView: UIView {
     @discardableResult
     func load(_ request: URLRequest) -> GeckoNavigation? {
         guard let url = request.url else { return nil }
+        if !isReopening {
+            lostPage = nil
+            stateSinceLoss = nil
+            lossNotice?.removeFromSuperview()
+            lossNotice = nil
+        }
         if needsRestore {
             needsRestore = false
             geckoSession.close()
@@ -527,6 +579,10 @@ class GeckoWebView: UIView {
 
     fileprivate func onLocationChange(_ reported: String?) {
         guard let reported else { return }
+        if lostPage != nil {
+            if reported == "about:blank" { return }
+            forgetLostPage()
+        }
         let string = firefoxAddress(reported)
         guard let newURL = URL(string: string) else { return }
         if isPopup, url?.absoluteString != string { GeckoDiagnostics.log("popup", "location \(string.prefix(160))") }
@@ -567,7 +623,7 @@ class GeckoWebView: UIView {
     }
 
     fileprivate func onSessionState(_ state: GeckoSessionState) {
-        sessionState = state
+        if lostPage != nil { stateSinceLoss = state } else { sessionState = state }
     }
 
     fileprivate func onTitle(_ newTitle: String) {
