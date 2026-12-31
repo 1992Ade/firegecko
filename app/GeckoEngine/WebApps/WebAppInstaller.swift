@@ -48,6 +48,9 @@ enum WebAppInstaller {
             "IsRemovable": true,
             "Precomposed": true,
             "FullScreen": false,
+            // iOS 14+: opens FireGecko itself instead of going through Safari.
+            // Where iOS ignores it, the icon works as before.
+            "TargetApplicationBundleIdentifier": Bundle.main.bundleIdentifier ?? "",
         ]
         let profile: [String: Any] = [
             "PayloadType": "Configuration",
