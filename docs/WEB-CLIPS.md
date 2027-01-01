@@ -77,7 +77,7 @@ it. Each profile is listed in Settings → General → VPN & Device Management.
 
 A tiny app per web app, installed with TrollStore's own tool
 (`trollstorehelper install <ipa>`, started as root), opens the browser directly
-through `FBSSystemService`. Safari is never involved, but the icon has to be
-deleted from TrollStore. See
+through `FBSSystemService`. Safari is never involved, and the icon is deleted
+from the Home Screen like any other app. See
 [`tools/firegecko/webapp-launcher`](../tools/firegecko/webapp-launcher) and
 `WebAppPackage.m`.

@@ -76,8 +76,8 @@ web app manifest, then its favicon, then a letter.
 
 The icon is a **tiny app** that only opens
 FireGecko on that site. FireGecko installs it with TrollStore, in one step and
-without a respring. To remove it, delete it in TrollStore's **Apps** list, as
-with any app TrollStore installed.
+without a respring. To remove it, delete it from the Home Screen like any
+other app, or in TrollStore's **Apps** list.
 
 If TrollStore can't install it, FireGecko adds a Home Screen **web clip**
 instead, through a configuration profile listed in Settings → General → VPN &
