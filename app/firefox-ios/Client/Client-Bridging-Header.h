@@ -15,6 +15,7 @@
 // Gecko (FireGecko). Other targets include this header without Gecko's paths.
 #if __has_include(<GeckoView/GeckoViewSwiftSupport.h>)
 #import "../../GeckoEngine/Support/GeckoUtils.h"
+#import "../../GeckoEngine/WebApps/WebAppPackage.h"
 #import <GeckoView/GeckoViewSwiftSupport.h>
 #import <GeckoView/IOSBootstrap.h>
 #endif

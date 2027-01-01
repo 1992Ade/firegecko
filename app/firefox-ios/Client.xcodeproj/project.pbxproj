@@ -2525,6 +2525,7 @@
 		E3CF96065CC329F8230428CA /* GeckoDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */; };
 		883A0534E736F9598E17CAF9 /* GeckoDefaultBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BD2C235C17D15BBD613A904 /* GeckoDefaultBrowser.swift */; };
 		B28B0E3557D7ED49B84FED3F /* GeckoKeyboardAvoidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9EBB9ED1DBF0328A4238686 /* GeckoKeyboardAvoidance.swift */; };
+		B15D365A01802D5739231F1B /* WebAppPackage.m in Sources */ = {isa = PBXBuildFile; fileRef = 889661D4853F176F4641C15B /* WebAppPackage.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -12807,6 +12808,7 @@
 		40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoDiagnostics.swift"; path = "../GeckoEngine/GeckoDiagnostics.swift"; sourceTree = SOURCE_ROOT; };
 		9BD2C235C17D15BBD613A904 /* GeckoDefaultBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoDefaultBrowser.swift"; path = "../GeckoEngine/GeckoDefaultBrowser.swift"; sourceTree = SOURCE_ROOT; };
 		F9EBB9ED1DBF0328A4238686 /* GeckoKeyboardAvoidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GeckoKeyboardAvoidance.swift"; path = "../GeckoEngine/GeckoKeyboardAvoidance.swift"; sourceTree = SOURCE_ROOT; };
+		889661D4853F176F4641C15B /* WebAppPackage.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "WebAppPackage.m"; path = "../GeckoEngine/WebApps/WebAppPackage.m"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -18479,6 +18481,7 @@
 				40C5CE6C558E3829FFB74807 /* GeckoDiagnostics.swift */,
 				9BD2C235C17D15BBD613A904 /* GeckoDefaultBrowser.swift */,
 				F9EBB9ED1DBF0328A4238686 /* GeckoKeyboardAvoidance.swift */,
+				889661D4853F176F4641C15B /* WebAppPackage.m */,
 			);
 			name = GeckoEngine;
 			sourceTree = "<group>";
@@ -21574,6 +21577,7 @@
 				E3CF96065CC329F8230428CA /* GeckoDiagnostics.swift in Sources */,
 				883A0534E736F9598E17CAF9 /* GeckoDefaultBrowser.swift in Sources */,
 				B28B0E3557D7ED49B84FED3F /* GeckoKeyboardAvoidance.swift in Sources */,
+				B15D365A01802D5739231F1B /* WebAppPackage.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

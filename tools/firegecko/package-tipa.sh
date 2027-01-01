@@ -72,6 +72,21 @@ SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
 "$(xcrun --sdk iphoneos --find clang)" -arch arm64 -isysroot "$SDK_PATH" -miphoneos-version-min=15.0 -Os \
 	"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.c" -o "$APP/ts_ptrace_jit"
 chmod 0755 "$APP/ts_ptrace_jit"
+
+# The app behind each web app's Home Screen icon (WebAppPackage.m). FireGecko
+# puts each web app's identifier in place of this one: it must be in the
+# signature. In base64, so TrollStore doesn't sign it with FireGecko.
+LAUNCHER_DIR="$ROOT_DIR/tools/firegecko/webapp-launcher"
+LAUNCHER="$DIST_DIR/WebAppLauncher"
+LAUNCHER_ID="com.1992ade.firegecko.webapp.000000000000"
+"$(xcrun --sdk iphoneos --find clang)" -arch arm64 -isysroot "$SDK_PATH" -miphoneos-version-min=15.0 -Os -fobjc-arc \
+	-framework UIKit -framework Foundation "$LAUNCHER_DIR/main.m" -o "$LAUNCHER"
+ldid -I"$LAUNCHER_ID" -S"$LAUNCHER_DIR/launcher.entitlements" "$LAUNCHER"
+codesign -dvv "$LAUNCHER" 2>&1 | grep "^Identifier=$LAUNCHER_ID$"
+base64 -i "$LAUNCHER" -o "$APP/WebAppLauncher.b64"
+rm "$LAUNCHER"
+xcrun ibtool --compile "$APP/WebAppLauncher.storyboardc" "$LAUNCHER_DIR/WebAppLauncher.storyboard" \
+	--minimum-deployment-target 15.0
 ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/ts_ptrace_jit"
 
 

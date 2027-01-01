@@ -6,7 +6,7 @@ FireGecko is a **Gecko-based** web browser for iOS, distributed for TrollStore:
 
 - the interface of [Firefox for iOS](https://github.com/mozilla-mobile/firefox-ios), with its tabs, bookmarks, history, passwords and Firefox account sync;
 - running on **Gecko**, the engine of Firefox, brought to iOS by [Reynard](https://github.com/minh-ton/reynard-browser) instead of WebKit;
-- with **web apps**: any site on the Home Screen as a web clip that opens it full screen, separate from the browser.
+- with **web apps**: any site on the Home Screen, opened full screen and kept separate from the browser.
 
 Version 1.7.4 · iOS 15 and later · [what's new](docs/releases/1.7.4.md).
 
@@ -57,9 +57,8 @@ build is not a priority. It may come later.
 ### TrollStore registration: keep “System”
 
 TrollStore registers apps as **System** by default; its app page can switch
-an app to **User**. FireGecko itself works either way, but **web apps need
-System**: registered as User, their Home Screen icons open in Safari instead of
-FireGecko. Keep (or set back) FireGecko on System.
+an app to **User**. Keep (or set back) FireGecko on System: registered as User,
+web app icons made as web clips (see below) open in Safari instead of FireGecko.
 
 FireGecko **cannot be the default browser**. iOS only accepts a browser whose
 permission an Apple provisioning profile confirms, and a TrollStore app has no
@@ -75,11 +74,18 @@ In a page, open **Share → Add to Home Screen**. FireGecko picks the name and
 icon the way Safari does: the site's `apple-touch-icon`, then the icons of its
 web app manifest, then its favicon, then a letter.
 
-The icon is a Home Screen **web clip** pointing at FireGecko. FireGecko
-installs it through a configuration profile (as a company's device management
-would), so it shows up at once, without a respring and without a second app.
-Each web app's profile is listed in Settings → General → VPN & Device
-Management as “FireGecko – <name>”.
+The icon is a **tiny app** that only opens
+FireGecko on that site. FireGecko installs it with TrollStore, in one step and
+without a respring. To remove it, delete it in TrollStore's **Apps** list, as
+with any app TrollStore installed.
+
+If TrollStore can't install it, FireGecko adds a Home Screen **web clip**
+instead, through a configuration profile listed in Settings → General → VPN &
+Device Management as “FireGecko – <name>”. iOS hands web clips to Safari first,
+so Safari shows for a moment before FireGecko opens.
+
+Icons made before this change (1.7.4, January 2027) are web clips. To replace one,
+open the site and add it again: the web app keeps its page and its sign-ins.
 
 Tapping the icon opens FireGecko straight into the site, full screen with no
 address bar, in the `standalone` display mode, back on the page you left. Each
