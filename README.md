@@ -82,7 +82,8 @@ with any app TrollStore installed.
 If TrollStore can't install it, FireGecko adds a Home Screen **web clip**
 instead, through a configuration profile listed in Settings → General → VPN &
 Device Management as “FireGecko – <name>”. iOS hands web clips to Safari first,
-so Safari shows for a moment before FireGecko opens.
+so Safari shows for a moment before FireGecko opens. The method is described in
+[docs/WEB-CLIPS.md](docs/WEB-CLIPS.md), for other browsers that would like it.
 
 Icons made before this change (1.7.4, January 2027) are web clips. To replace one,
 open the site and add it again: the web app keeps its page and its sign-ins.
